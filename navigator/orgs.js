@@ -5,7 +5,7 @@ window.Orgs = (() => {
   const plain = t => t.toLowerCase().replace(/[әғқңөұүһіё]/g, c => ({ 'ә': 'а', 'ғ': 'г', 'қ': 'к', 'ң': 'н', 'ө': 'о', 'ұ': 'у', 'ү': 'у', 'һ': 'х', 'і': 'и', 'ё': 'е' })[c]);
   // Атын салыстыру: латынға көшіріп, жалпы сөздерді алып тастап, ортақ сөздердің үлесін есептейді
   const LT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'iu', я: 'ia' };
-  const GEN = new Set('trc tc td too ip ao zhshs trk mall cafe kafe restoran restaurant apteka magazin shop store hotel otel klinika clinic salon azs bank centr center central ortalygy kz kazakhstan astana almaty shymkent'.split(' '));
+  const GEN = new Set('dariahana apteka stomatologiia stomatolog kofe kofeinia balabaksha detsad mektep shkola aurhana bolnica gostinica konakui azs parkovka bankomat trc tc td too ip ao zhshs trk mall cafe kafe restoran restaurant apteka magazin shop store hotel otel klinika clinic salon azs bank centr center central ortalygy kz kazakhstan astana almaty shymkent'.split(' '));
   const words = t => { const w = plain(t).replace(/[а-я]/g, c => LT[c] ?? c).replace(/kh/g, 'h').replace(/q/g, 'k').split(/[^a-z0-9]+/).filter(Boolean), x = w.filter(v => !GEN.has(v)); return new Set(x.length ? x : w); };
   const like = (a, b) => { const x = words(a), y = words(b); if (!x.size || !y.size) return 0; const c = [...x].filter(v => y.has(v)).length; return c / (x.size + y.size - c); };
   const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 111.2);
@@ -20,7 +20,7 @@ window.Orgs = (() => {
     },
     async search(q, p) {
       const w = plain(q).split(/[\s,.]+/).filter(Boolean); if (!w.length || w.every(x => x.length < 2)) return [];
-      const r = []; for (const o of await around(p, .5, .32)) { o.s ||= { n: ' ' + plain(o.n), a: ' ' + plain([o.kind, RU[o.kind] || '', o.addr].join(' ')) }; let s = 0; for (const x of w) { if (o.s.n.includes(' ' + x)) s += 3; else if (x.length > 2 && o.s.n.includes(x)) s += 2; else if (o.s.a.includes(' ' + x)) s += 1; else { s = -1; break; } } if (s > 0 && !(s === w.length && /^\d+$/.test(w.at(-1)))) r.push({ ...o, d: km(p, o.p), s: s / w.length + (like(o.n, q) >= .75 ? 2 : 0) }); }
+      const gen = this.generic(q), r = []; for (const o of await around(p, .5, .32)) { o.s ||= { n: ' ' + plain(o.n), a: ' ' + plain([o.kind, RU[o.kind] || '', o.addr].join(' ')) }; let s = 0; for (const x of w) { if (gen && o.s.a.includes(' ' + x)) s += 3; else if (o.s.n.includes(' ' + x)) s += 3; else if (x.length > 2 && o.s.n.includes(x)) s += 2; else if (o.s.a.includes(' ' + x)) s += 1; else { s = -1; break; } } if (s > 0 && !(s === w.length && /^\d+$/.test(w.at(-1)))) r.push({ ...o, d: km(p, o.p), s: s / w.length + (!gen && like(o.n, q) >= .75 ? 2 : 0) }); }
       return r.sort((a, b) => Math.round(b.s) - Math.round(a.s) || (a.d + (100 - a.q) / 60) - (b.d + (100 - b.q) / 60)).slice(0, 8);
     }, generic: q => { const w = plain(q).replace(/[а-я]/g, c => LT[c] ?? c).split(/[^a-z0-9]+/).filter(Boolean); return w.every(x => GEN.has(x)); }, same: (a, b) => like(a, b) >= .75, km };
 })();
