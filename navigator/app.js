@@ -1,0 +1,132 @@
+// Браузердегі App: android/…/Engine.java, Nav.java, Drive.java логикасының JS нұсқасы. Қолданба ішінде App бұрыннан бар, бұл файл іске қосылмайды.
+if (!window.App) (() => {
+  const R = Math.PI / 180, hav = (a, b, c, d) => 12742000 * Math.asin(Math.sqrt(Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2));
+  const bear = (a, b, c, d) => Math.atan2(Math.sin((d - b) * R) * Math.cos(c * R), Math.cos(a * R) * Math.sin(c * R) - Math.sin(a * R) * Math.cos(c * R) * Math.cos((d - b) * R)) / R;
+  const get = (k, d) => { try { return localStorage.getItem('o_' + k) ?? d; } catch { return mem[k] ?? d; } }, mem = {}, put = (k, v) => { mem[k] = v; try { localStorage.setItem('o_' + k, v); } catch {} };
+  const DEF = [['Монтайтас – Қазығұрт', 29.84, 88], ['Қазығұрт – Атамекен', 31.66, 0], ['Жібек жолы – Ақшолақ', 21.892, 0], ['Ақшолақ – Луговое', 72.458, 0], ['Луговое – Ақтоған', 28.485, 0], ['Ақтоған – Қайнар', 114.652, 0]].map(([n, len, lim]) => ({ n, len, lim }));
+  const NEAR = 150, HIT = 80, REARM = 500;
+
+  class Engine {
+    constructor(say) { Object.assign(this, { say, secs: [], act: -1, from: 0, now: 0, odo: 0, has: false, hasHead: false, head: 0, speed: 0, el: 0, d: 0, avg: 0, adv: 0, wait: 0, over: false, rest: false, result: '', rover: false, began: 0 }); }
+    set(list) {
+      const keep = this.act >= 0 && list[this.act]?.n === this.secs[this.act].n;
+      this.secs = list.map(s => ({ ...s, end: [s.a || null, s.b || null], min: [1e9, 1e9], t: [0, 0], o: [0, 0], armed: [true, true] }));
+      if (this.has) this.secs.forEach(s => s.end.forEach((p, e) => { if (p && hav(this.lat, this.lon, p[0], p[1]) < NEAR) s.armed[e] = false; })); if (!keep) this.act = -1;
+    }
+    fix(la, lo, spd, acc, t) {
+      if (acc > 60 || this.has && t <= this.now) return;
+      if (this.has) { let m = hav(this.lat, this.lon, la, lo); const dt = (t - this.now) / 1000; if (spd == null || spd < 0) spd = m / dt; else if (dt <= 3) m = spd * dt; if (spd > .8) this.odo += m; } else { this.hl = [la, lo]; this.began = t; }
+      this.now = t; this.lat = la; this.lon = lo; this.has = true; this.speed = Math.max(0, spd || 0) * 3.6;
+      if (hav(...this.hl, la, lo) > 25) { this.head = bear(...this.hl, la, lo); this.hasHead = true; this.hl = [la, lo]; }
+      const hits = [];
+      this.secs.forEach((s, i) => s.end.forEach((p, e) => {
+        if (!p) return; const x = hav(la, lo, p[0], p[1]);
+        if (!s.armed[e]) { if (x > REARM) { s.armed[e] = true; s.min[e] = 1e9; } return; }
+        if (x < NEAR && x < s.min[e]) { s.min[e] = x; s.t[e] = t; s.o[e] = this.odo; }
+        else if (s.min[e] < 1e9 && (x > s.min[e] + 25 || x >= NEAR)) { if (s.min[e] <= HIT) { s.armed[e] = false; hits.push([i, e, s.t[e], s.o[e]]); } s.min[e] = 1e9; }
+      }));
+      for (const [i, e, a, o] of hits) if (i === this.act && e !== this.from) this.finish(a, o);
+      for (const [i, e, a, o] of hits) if (this.act < 0 && this.towards(i, e)) this.start(i, e, a, o);
+      this.update();
+    }
+    towards(i, e) { const a = this.secs[i].end[e], b = this.secs[i].end[1 - e]; if (!b || !this.hasHead) return true; let x = Math.abs(bear(...a, ...b) - this.head) % 360; if (x > 180) x = 360 - x; return x < 100; }
+    start(i, e, t, o) { Object.assign(this, { act: i, from: e, t0: t, odo0: o, over: false, rest: false, endSaid: false, last: t }); const l = this.secs[i].lim; this.say(l > 0 ? `Орташа жылдамдық аймағы басталды, шек ${l}.` : 'Орташа жылдамдық аймағы басталды.'); }
+    finish(t, o) {
+      const s = this.secs[this.act]; if (!(s.len > 0)) s.len = Math.round((o - this.odo0) / 10) / 100;
+      this.avg = s.len / Math.max(1, (t - this.t0) / 1000) * 3600; this.rover = s.lim > 0 && this.avg > s.lim; this.result = s.n + ': ' + this.avg.toFixed(1).replace('.', ',') + ' км/сағ'; this.act = -1; this.over = false;
+      this.say(`Аймақ аяқталды, орташа жылдамдық ${this.rover ? Math.ceil(this.avg) : Math.round(this.avg)}${this.rover ? ', шектен асты.' : '.'}`);
+    }
+    update() {
+      if (this.act < 0) return; const s = this.secs[this.act], raw = (this.odo - this.odo0) / 1000;
+      if (s.len > 0 && raw > s.len * 1.25 + 3 || this.now - this.t0 > 144e5) { this.act = -1; this.over = false; this.say('Орташа жылдамдық аймағынан шықтыңыз.'); return; }
+      this.el = (this.now - this.t0) / 1000; this.d = s.len > 0 ? Math.min(raw, s.len) : raw; const left = s.len > 0 ? s.len - this.d : 0; this.avg = this.el > 5 ? this.d / this.el * 3600 : this.speed;
+      if (this.el < 60) { this.adv = s.lim; return; } const q = this.now - this.last;
+      if (!(s.lim > 0) || !(s.len > 0)) { this.adv = s.lim; this.over = s.lim > 0 && this.avg > s.lim; if (this.over && q > 6e4) { this.last = this.now; this.say(`Баяулаңыз, жылдамдықты ${s.lim} километрден асырмаңыз.`); } return; }
+      const goal = s.lim - 1, tl = s.len / goal * 3600 - this.el, need = tl > 0 ? left / tl * 3600 : 1e9; this.adv = Math.min(s.lim, Math.floor(need));
+      const was = this.over; this.over = this.avg > (was ? s.lim - .5 : s.lim); this.rest = this.over && left > .05 && need < 60; this.wait = this.rest ? tl - left / goal * 3600 : 0;
+      const slow = this.over && this.speed <= this.adv + 1, end = !this.endSaid && left < 2 && left > .3; if (left <= .3) { this.adv = s.lim; this.rest = false; return; }
+      const back = was && !this.over; if (!(end && this.over || back || this.over && (!was || !slow && q > (this.rest ? 12e4 : 9e4)))) { if (end) this.endSaid = true; return; }
+      if (q < 15000 && !end) { if (!was && this.over) this.over = false; return; } if (end) this.endSaid = true; this.last = this.now;
+      if (back) return this.say('Орташа жылдамдық қалыпты.');
+      this.say(this.rest ? `Орташа жылдамдық асып кетті, жол жиегінде емес, демалыс орнында ${Math.max(1, Math.ceil(this.wait / 60))} минут кідіріңіз.` : `Баяулаңыз, жылдамдықты ${this.adv} километрден асырмаңыз.`);
+    }
+    mark(i, e) { if (!this.has || !this.secs[i]) return false; const s = this.secs[i]; s.end[e] = [this.lat, this.lon]; s.armed[e] = false; s.min[e] = 1e9; if (this.act === i && this.from !== e) this.finish(this.now, this.odo); else { this.act = -1; this.start(i, e, this.now, this.odo); } return true; }
+    dump() { return this.secs.map(s => ({ n: s.n, len: s.len, lim: s.lim, ...(s.end[0] && { a: s.end[0] }), ...(s.end[1] && { b: s.end[1] }) })); }
+    near() { let m = -1; if (this.has) this.secs.forEach(s => s.end.forEach(p => { if (p) { const x = hav(this.lat, this.lon, p[0], p[1]) / 1000; if (m < 0 || x < m) m = x; } })); return m; }
+    trip() { const s = (this.now - this.began) / 1000; return this.has && s >= 10 ? this.odo / s * 3.6 : -1; }
+  }
+
+  const KN = ['', 'бірінші', 'екінші', 'үшінші', 'төртінші', 'бесінші'], cap = s => s[0].toUpperCase() + s.slice(1);
+  const kk = s => { if (s.type === 'arrive') return 'межелі жерге жетесіз'; if (s.type === 'rotary' || s.type === 'roundabout') return s.exit > 0 && s.exit < 6 ? `айналма жолда ${KN[s.exit]} шығудан шығыңыз` : 'айналма жолға кіріңіз'; if (s.mod === 'uturn') return 'кері бұрылыңыз'; if (s.mod === 'straight') return 'тура жүріңіз'; const d = s.mod.endsWith('left') ? 'солға' : 'оңға'; return d + (s.mod.startsWith('slight') || s.type === 'fork' || s.type === 'merge' ? ' қарай ұстаңыз' : s.mod.startsWith('sharp') ? ' күрт бұрылыңыз' : ' бұрылыңыз'); };
+  const dist = m => m < 950 ? Math.max(50, Math.round(m / 50) * 50) + ' метрден кейін' : Math.round(m / 1000) + ' километрден кейін';
+  class Nav {
+    constructor(j, say) {
+      if (j.code !== 'Ok') throw new Error(j.code); const r = j.routes[0]; this.p = r.geometry.coordinates; this.say = say; this.dur = r.duration; this.cum = [0]; for (let i = 1; i < this.p.length; i++) this.cum.push(this.cum[i - 1] + hav(this.p[i - 1][1], this.p[i - 1][0], this.p[i][1], this.p[i][0]));
+      this.total = this.cum.at(-1); this.steps = []; let sum = 0; for (const l of r.legs) for (const x of l.steps) { const t = x.maneuver.type, mod = x.maneuver.modifier || '', st = !mod || mod === 'straight', round = /^(rot|roundabout)/.test(t); this.steps.push({ at: sum / Math.max(1, r.distance) * this.total, type: t, mod, exit: x.maneuver.exit || 0, name: x.name || x.ref || '', said: 0, quiet: t === 'depart' || t === 'notification' || t.startsWith('exit ') || t === 'new name' || st && !round && t !== 'arrive' }); sum += x.distance; }
+      this.seg = 0; this.miss = 0; this.along = 0;
+    }
+    next() { return this.steps.find(s => !s.quiet && s.at > this.along - 5); } left() { return Math.max(0, this.total - this.along); }
+    scan(y, x, a, b, best) { const kx = 111194.9 * Math.cos(y * R), ky = 111194.9; for (let i = Math.max(0, a); i < Math.min(this.p.length - 1, b); i++) { const [p, q] = [this.p[i], this.p[i + 1]], ax = (p[0] - x) * kx, ay = (p[1] - y) * ky, dx = (q[0] - p[0]) * kx, dy = (q[1] - p[1]) * ky, z = dx * dx + dy * dy, f = z ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / z)) : 0, d = Math.hypot(ax + f * dx, ay + f * dy); if (d < best.d - 1e-6) best = { d, i, a: this.cum[i] + f * (this.cum[i + 1] - this.cum[i]) }; } return best; }
+    fix(y, x, acc, v) {
+      if (this.arrived) return; let e = this.seg; while (e < this.p.length - 1 && this.cum[e] < this.along + 400 + v * 3) e++;
+      const tol = Math.max(45, acc * 1.5); let b = this.scan(y, x, this.seg - 3, e + 1, { d: 1e9 }); if (b.d > tol) b = this.scan(y, x, 0, this.p.length, b); if (b.d > tol) { if (++this.miss >= 5 && v > 4) this.lost = true; return; }
+      this.miss = 0; this.seg = b.i; this.along = b.a; if (this.left() < 35) { this.arrived = true; this.say('Межелі жерге жеттіңіз.'); return; }
+      const s = this.next(); if (!s) return; const m = s.at - this.along, F = v > 70, mid = F ? 500 : 220, lvl = m <= (F ? 130 : 45) ? 3 : m <= mid ? 2 : m <= (F ? 2100 : 550) ? 1 : 0; if (lvl <= s.said || s.type === 'arrive' && lvl === 3) return;
+      const soon = s.said === 1 && lvl === 2 && m < 60; s.said = lvl === 1 && m < mid * 1.6 ? 2 : lvl; if (soon) return;
+      this.say(lvl === 3 ? cap(kk(s)) + '.' : dist(m) + ' ' + kk(s) + '.', s.type === 'arrive' ? '' : s.name);
+    }
+  }
+
+  // --- дауыс: жазылған сөйлемдер, WebAudio арқылы
+  let ac, gain, tail = 0; const cache = new Map(), hash = s => { let x = 0; for (const c of s.toLowerCase()) x = Math.imul(31, x) + c.charCodeAt(0) | 0; return (x >>> 0).toString(16); };
+  const unlock = () => { try { ac ||= new (window.AudioContext || webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} };
+  const load = k => { if (!cache.has(k)) cache.set(k, fetch('v/f/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { cache.delete(k); return null; })); if (cache.size > 60) cache.delete(cache.keys().next().value); return cache.get(k); };
+  const phone = t => { try { const V = speechSynthesis.getVoices(), v = V.find(x => /^kk/i.test(x.lang)); if (!v) return false; const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u); return true; } catch { return false; } };
+  async function voice(t, extra, force) {
+    st.said = t; const m = get('u_voice', ''); if (m === 'off' && !force) return; if (m === 'phone' && !force && phone(t + (extra ? ' ' + extra + '.' : ''))) return;
+    unlock(); if (!ac) return; const b = await load(hash(t)); if (!b) { phone(t); return; } if (tail - ac.currentTime > 6) return;
+    const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); const at = Math.max(ac.currentTime + .03, tail); s.start(at); tail = at + b.duration + .15;
+  }
+
+  // --- қызмет
+  const st = { run: false, demo: false, said: '', acc: -1, last: 0, geo: '[]', geoVer: 0, want: null, name: '', err: '', loading: false, again: 0 };
+  let eng = null, nav = null, watch = null, sim = null, lock = null, ver = 0, did = 0;
+  const secs = () => { try { const l = JSON.parse(get('secs', '')); if (Array.isArray(l)) return l; } catch {} return DEF; };
+  const keep = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && st.run) { keep(); unlock(); } });
+  function guide(acc) {
+    if (st.demo) return; const t = Date.now(), fresh = did !== ver; if (!st.want) { if (nav || st.geo !== '[]') { nav = null; st.geo = '[]'; st.geoVer++; } st.err = ''; did = ver; return; }
+    if (nav && !fresh) { nav.fix(eng.lat, eng.lon, acc, eng.speed); if (nav.arrived) { st.want = null; ver++; } }
+    if (st.loading || t < st.again && !fresh || !(fresh || !nav || nav.lost)) return; route(!fresh && !!nav);
+  }
+  async function route(re) {
+    const mine = did = ver, w = st.want; st.loading = true; st.again = Date.now() + 15000; const base = `https://router.project-osrm.org/route/v1/driving/${eng.lon.toFixed(6)},${eng.lat.toFixed(6)};${w[1].toFixed(6)},${w[0].toFixed(6)}?overview=full&geometries=geojson&steps=true`, ask = async u => { const r = await fetch(u); return r.json(); };
+    let n = null, err = ''; try { let j = null; if (eng.hasHead && eng.speed > 20) { j = await ask(base + '&bearings=' + (Math.round(eng.head) % 360 + 360) % 360 + ',60;').catch(() => null); if (j?.code !== 'Ok') j = null; } j ||= await ask(base); if (j.code === 'NoRoute' || j.code === 'NoSegment') err = 'Бұл жерге жол табылмады'; else n = new Nav(j, voice); } catch { err = 'Жол салынбады, интернетті тексеріңіз'; }
+    st.loading = false; if (mine !== ver || !st.run) return; st.err = err; if (!n) return; nav = n; st.geo = JSON.stringify(n.p); st.geoVer++; voice(re ? 'Жол қайта салынды.' : 'Жол салынды.');
+  }
+  function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(sim); sim = null; st.run = st.demo = false; st.last = 0; nav = null; st.geo = '[]'; st.geoVer++; st.want = null; ver++; lock?.release?.().catch(() => {}); lock = null; }
+  function start(demo) {
+    const w = st.want, nm = st.name; stop(); st.want = w; st.name = nm; unlock(); eng = new Engine(voice); st.run = true; st.demo = demo; st.said = ''; st.acc = -1; keep();
+    if (demo) { // 1 секунд = 20 секунд жол
+      eng.set([{ n: 'Сынақ – Жол', len: 29.84, lim: 88, a: [42, 69.5], b: [42 + 29840 / 111194.9, 69.5] }]); let y = 41.996, t = 1e6;
+      sim = setInterval(() => { for (let k = 0; k < 5; k++) { const v = (eng.act >= 0 && eng.el > 480 ? Math.max(60, eng.adv - 1) : 104) / 3.6; y += v / 111194.9; t += 1000; eng.fix(y, 69.5, v, 5, t); } st.last = Date.now(); st.acc = 5; if (y > 42.2735) { clearInterval(sim); setTimeout(() => { if (st.demo) stop(); }, 8000); } }, 250); return;
+    }
+    eng.set(secs()); if (!navigator.geolocation) { stop(); window.denied(); return; } voice('Бақылау қосылды.');
+    watch = navigator.geolocation.watchPosition(p => { const c = p.coords; st.last = Date.now(); st.acc = c.accuracy; eng.fix(c.latitude, c.longitude, c.speed, c.accuracy, p.timestamp); guide(c.accuracy); }, e => { if (e.code === 1) { stop(); window.denied(); } }, { enableHighAccuracy: true, maximumAge: 0 });
+  }
+  document.addEventListener('pointerdown', unlock);
+  window.App = {
+    start, stop, state() {
+      if (!st.run) return '{"run":false}'; const e = eng, a = e.act >= 0, s = a ? e.secs[e.act] : null; let n = null;
+      if (st.want && !st.demo) { n = { name: st.name, lat: st.want[0], lon: st.want[1], err: st.err, loading: st.loading, ready: !!nav && !nav.lost }; if (nav) { const q = nav.next(); n.left = nav.left() / 1000; n.min = nav.dur / 60 * nav.left() / Math.max(1, nav.total); if (q) Object.assign(n, { txt: cap(kk(q)), way: q.name, mod: q.type === 'arrive' ? 'arrive' : q.type.startsWith('ro') ? 'round' : q.mod, m: Math.max(0, q.at - nav.along) }); } }
+      return JSON.stringify({ run: true, demo: st.demo, gps: st.last > 0 && Date.now() - st.last < 8000, acc: st.acc, speed: e.speed, act: e.act, from: e.from, name: a ? s.n : '', len: a ? s.len : 0, lim: a ? s.lim : 0, avg: e.avg, el: e.el, d: e.d, adv: e.adv, over: e.over, rest: e.rest, wait: e.wait, said: st.said, result: e.result, rover: e.rover, near: e.near(), lat: e.lat, lon: e.lon, head: e.head, has: e.has, reps: [], trip: e.trip(), nav: n, geoVer: st.geoVer });
+    },
+    secs: () => JSON.stringify(secs()), save(j) { put('secs', j); if (st.run && !st.demo) eng.set(JSON.parse(j)); return true; },
+    mark(i, e) { if (!st.run || st.demo || Date.now() - st.last > 5000 || st.acc > 60 || !eng.mark(i, e)) return false; put('secs', JSON.stringify(eng.dump())); return true; },
+    go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); }, cancel() { st.want = null; ver++; if (st.run && eng.has) guide(20); }, geo: () => st.geo,
+    find(q) { fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + encodeURIComponent(q)).then(r => r.json()).then(l => found(l), () => found(null)); },
+    locate() { navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy), e => e.code === 1 ? denied() : here(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }) : here(null); },
+    pref: k => get('u_' + k, ''), setPref: (k, v) => put('u_' + k, v), sample() { voice('Баяулаңыз, жылдамдықты 80 километрден асырмаңыз.', '', true); }, server: () => '', setServer() {}, report: () => false, vote() {},
+  };
+  window.__t = { Engine, Nav, hash };
+})();

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Орташа</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0b4fa8">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+:root{--sign:#0b4fa8;--mark:#0b4fa8;--bad:#b5121b;--bg:#fff;--ink:#11161c;--soft:#4b565f;--line:#c7ced4}
+:root.n{--mark:#7db4ff;--bad:#ff7b80;--bg:#12181e;--ink:#eef2f6;--soft:#a9b4bd;--line:#3a4650}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+p,h1,h2{margin:0}[hidden]{display:none!important}button,input{font:inherit;color:inherit}
+button{min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font-weight:700;padding:6px 12px}.pri{background:var(--sign);border-color:var(--sign);color:#fff}
+#map{position:fixed;inset:0;background:var(--line)}
+#ban{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:14px;align-items:center;padding:9px 14px;border-radius:14px;background:var(--sign);color:#fff}#ban.stop{background:#b5121b}#ban.sun{background:#ffc928;color:#11161c}#ban h1{font-size:20px;line-height:1.1;font-weight:800}#ban svg{flex:none;width:32px;height:32px;display:block}#ban p{font-size:15px}#ban>div{flex:1}
+#lim{width:46px;height:46px;flex:none;border-radius:50%;background:#fff;border:5px solid #d8121c;color:#111;display:grid;place-items:center;font-weight:800;font-size:17px}
+#pick{position:fixed;inset:0 0 auto 0;padding:12px;background:var(--bg);display:grid;gap:10px;z-index:3;border-radius:0 0 18px 18px;max-height:60%;overflow:auto}#pick form{display:flex;gap:8px}#pick form input{flex:1}#res{display:grid;gap:6px}#res button{text-align:left;font-weight:600}#res small{display:block;font-weight:500;color:var(--soft)}
+#cand{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;padding:16px;display:grid;gap:12px;z-index:3}#cand h2{font-size:20px}
+#trip{display:flex;align-items:center;gap:12px;justify-content:space-between}#trip b{font-size:18px}#trip button{min-height:44px}#to{background:var(--sign);border-color:var(--sign);color:#fff}
+#me{position:fixed;right:12px;top:120px}#mb{position:fixed;left:12px;top:96px;width:44px;height:44px;padding:0;display:grid;place-items:center}#zm{position:fixed;right:12px;top:96px;display:grid;gap:8px}#zm svg,#mb svg{width:22px;height:22px}#zm button{width:44px;padding:0;font-size:22px;display:grid;place-items:center}#me{display:none!important}#loc{color:var(--mark)}.dot{width:22px;height:22px;border-radius:50%;background:#1f6fe0;border:4px solid #fff;box-shadow:0 0 0 2px #1f6fe0}
+#grip{display:block;width:100%;min-height:28px;margin:-8px 0 -6px;border:0;background:none;padding:0}#grip i{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:auto}
+#pan.min #prog,#pan.min #trip,#pan.min .l{display:none}
+#shade{position:fixed;inset:0;background:#0009;z-index:5}
+#pan{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:10px 14px 14px;display:grid;gap:10px}
+.top,.row,.ends{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.row>*{flex:1}
+#nums{justify-content:flex-start;align-items:center;gap:18px}#nums .sp{flex:1}.ic{width:46px;height:46px;padding:0;display:grid;place-items:center;flex:none}#now{font-size:44px;font-weight:800;line-height:.95;letter-spacing:-1px}#avg{font-size:30px;font-weight:800;line-height:1;color:var(--mark)}.bad{color:var(--bad)!important}
+.l{font-size:13px}.l,.hint{color:var(--soft)}.hint{font-size:14px;color:var(--soft)}#line{height:8px;border-radius:6px;background:var(--line);overflow:hidden}#fill{height:8px;background:var(--mark)}#fill.bad{background:var(--bad)}
+#idle{display:flex;gap:10px}#to0{flex:1;text-align:left;color:var(--soft);font-weight:500}
+#menu{position:fixed;left:0;top:0;bottom:0;width:min(84vw,340px);background:var(--bg);overflow:auto;z-index:6;padding-bottom:20px}#menu>header{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 12px 18px;position:sticky;top:0;background:var(--bg);z-index:1}#menu h2{font-size:20px}#close{border:0;width:44px;padding:0;font-size:26px;line-height:1}
+.li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;border:0;border-top:1px solid var(--line);border-radius:0;font-size:16px;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}.li span,.li select{color:var(--mark);font-weight:600}select{font:inherit;border:0;background:var(--bg);text-align:right;min-height:44px;max-width:60%}
+details>div,#tk{padding:4px 18px 16px;display:grid;gap:10px}summary{list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"›";font-size:24px;color:var(--soft)}details[open]>summary::after{transform:rotate(90deg)}#menu .hint{font-size:14px}
+.sec{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.sec header{display:flex;justify-content:space-between;gap:8px;align-items:center}.set{border-style:dashed}.ok{border-color:#2f9e5b}
+dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog form{display:grid;gap:10px}label{display:grid;gap:4px;font-size:14px;color:var(--soft)}input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:transparent;padding:0 12px;color:var(--ink);font-size:16px}
+#msg{position:fixed;left:16px;right:16px;top:42%;z-index:9;background:#11161c;color:#fff;border-radius:12px;padding:12px 16px;font-weight:600}#msg:empty{display:none}
+.pin{display:flex;flex-direction:column;align-items:center}.pin::after{content:"";width:4px;height:22px;background:#4b565f}.tag{padding:4px 9px;border-radius:8px;background:#ffc928;border:2px solid #11161c;color:#11161c;font-weight:700;font-size:14px}.tag.a{background:#11161c;color:#fff;border-color:#fff}
+</style></head><body>
+<div id="map"></div>
+<div id="ban"><span id="ico"></span><div><h1 id="bt"></h1><p id="bp"></p></div><span id="lim" hidden></span></div>
+<button id="mb" aria-label="Мәзір"><svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M4 7h20M4 14h20M4 21h20"/></svg></button>
+<div id="zm"><button id="zi" aria-label="Жақындату">+</button><button id="zo" aria-label="Алыстату">−</button><button id="loc" aria-label="Мен қайдамын"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2" fill="currentColor"/><path d="M14 2v4M14 22v4M2 14h4M22 14h4"/></svg></button></div>
+<button id="me" hidden>Орныма қайту</button>
+<section id="pick" hidden><form id="sf"><input id="sq" type="search" enterkeyhint="search" placeholder="Қала, ауыл, көше" aria-label="Баратын жер"><button class="pri">Іздеу</button></form><div id="res"></div><p class="hint" id="ph">Атын жазыңыз немесе картадан жерді басыңыз.</p><button id="pb">Артқа</button></section>
+<section id="cand" hidden><h2 id="cn"></h2><div class="row"><button id="cx">Болдырмау</button><button class="pri" id="cgo">Осында бару</button></div></section>
+<section id="pan">
+ <button id="grip" aria-label="Панельді жинау не ашу"><i></i></button>
+ <div id="trip" hidden><div><b id="tn"></b><div class="l" id="ti"></div></div><button id="tx" class="ic" aria-label="Жолды жою">✕</button></div>
+ <div id="prog"><div id="line"><div id="fill"></div></div><div class="ends l" style="margin-top:4px"><span id="e0"></span><span id="left"></span><span id="e1"></span></div></div>
+ <div id="idle"><button id="to0">Қайда барамыз?</button><button class="pri" id="go">Бастау</button></div>
+ <div class="top" id="nums"><div><div id="now"></div><div class="l">км/сағ</div></div><div><div id="avg"></div><div class="l" id="avl"></div></div><span class="sp"></span><button id="to" class="ic" aria-label="Баратын жер"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button><button id="stop" class="ic" aria-label="Тоқтату"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="3" fill="#d8121c"/></svg></button></div>
+</section>
+<div id="shade" hidden></div>
+<section id="menu" hidden>
+ <header><h2>Мәзір</h2><button id="close" aria-label="Жабу">✕</button></header>
+ <label class="li">Карта түсі<select id="p1" data-p="theme"><option value="">Авто</option><option value="day">Күндізгі</option><option value="night">Түнгі</option></select></label>
+ <label class="li">Карта көрінісі<select id="p2" data-p="tilt"><option value="">3D</option><option value="flat">2D</option></select></label>
+ <button class="li" id="tr">Пробка<span></span></button>
+ <div id="tk" hidden><p class="hint">Пробканы TomTom береді. developer.tomtom.com сайтынан кілт алып, осында қойыңыз.</p><input id="key" placeholder="TomTom кілті" autocomplete="off" aria-label="TomTom кілті"><button id="ks">Сақтау</button></div>
+ <label class="li">Дауыс<select id="p3" data-p="voice"><option value="">Қазақша</option><option value="phone">Телефонның дауысы</option><option value="off">Үнсіз</option></select></label>
+ <button class="li" id="demo">Дауысты тыңдау<span>Қосу</span></button>
+ <details><summary class="li">Камера қақпалары</summary><div><p class="hint">Трассада камера ілінген екі қақпаның арасын тым тез өтсеңіз, айыппұл келеді. Қақпа бір рет белгіленсе, қолданба келесіде өзі санап, ескертеді. Астынан өткенде батырманы жолаушы бассын.</p><div id="list"></div><button id="add">Учаске қосу</button></div></details>
+ <details><summary class="li">Қолданба туралы</summary><div><p class="hint">Айыппұлдан қорғайды деп кепілдік бермейді. Жол белгісіндегі жылдамдықтан да аспаңыз.</p><p class="hint">Жол салғанда және іздегенде OSRM мен Nominatim қызметтеріне орныңыз бен баратын жеріңіз жіберіледі.</p><p class="hint">Сайт экран ашық тұрғанда ғана жұмыс істейді. Экран өшсе не басқа қолданбаға өтсеңіз, GPS пен дауыс тоқтайды.</p><p class="hint">Карта: OpenStreetMap, OpenFreeMap. Дауыс: Piper, ISSAI KazakhTTS2 (CC BY 4.0).</p></div></details>
+</section>
+<dialog id="dlg"><form method="dialog"><h2>Учаске</h2>
+<label>Атауы (1-арка – 2-арка)<input id="fn"></label>
+<div class="row"><label>Ұзындығы, км<input id="fl" inputmode="decimal"></label><label>Орташа шек, км/сағ<input id="fs" inputmode="numeric"></label></div>
+<label>1-арка координаты<input id="fa" placeholder="41.90000, 69.40000"></label><label>2-арка координаты<input id="fb" placeholder="41.70000, 69.40000"></label>
+<p class="hint" id="err"></p>
+<div class="row"><button type="button" id="del">Жою</button><button type="button" id="cancel">Болдырмау</button></div><button type="button" class="pri" id="ok">Сақтау</button></form></dialog>
+<div id="msg" role="status"></div>
+<script src="maplibre-gl.js"></script>
+<script src="app.js"></script>
+<script>
+const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},k=(x,n=1)=>x.toFixed(n).replace('.',',');
+let secs=JSON.parse(App.secs()),cur=-1,S={},msgT=0,sig='';
+const msg=t=>{$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',5000)};
+function denied(){msg('Дәл орынға рұқсат берілмеді. Браузерде осы сайтқа орынды пайдалануға рұқсат беріңіз.')}
+function list(){
+  const now=App.secs()+S.run+S.act;if(now===sig)return;sig=now;secs=JSON.parse(App.secs());
+  $('list').replaceChildren(...secs.map((s,i)=>{
+    const d=E('div',null,'sec'),h=E('header'),t=E('div'),b=E('button','Өзгерту');t.append(E('b',s.n),E('div',(s.len?k(s.len,2)+' км':'ұзындығы белгісіз')+', '+(s.lim?'шек '+s.lim:'шек қойылмаған'),'hint'));b.onclick=()=>edit(i);h.append(t,b);
+    const r=E('div',null,'row'),nm=s.n.split(' – ');
+    ['a','b'].forEach((e,j)=>{const label=nm[j]||(j+1)+'-арка',q=E('button',s[e]?'✓ '+label:label+': осы жерде',s[e]?'ok':'set');let arm=0;
+      q.onclick=()=>{if(!S.run||S.demo)return msg('Алдымен «Бастау» батырмасын басыңыз.');
+        if(s[e]&&Date.now()-arm>4000){arm=Date.now();return msg(label+' белгіленген. Қайта белгілеу үшін тағы бір рет басыңыз.')}
+        msg(App.mark(i,j)?label+' осы жерде белгіленді.':'GPS әлі дайын емес, арка белгіленбеді.');sig='';list()};r.append(q)});
+    d.append(h,r);return d}));
+}
+function edit(i){cur=i;const s=secs[i]||{n:'',len:0,lim:0};$('fn').value=s.n;$('fl').value=s.len||'';$('fs').value=s.lim||'';$('fa').value=s.a?s.a.map(x=>x.toFixed(6)).join(', '):'';$('fb').value=s.b?s.b.map(x=>x.toFixed(6)).join(', '):'';$('err').textContent='';$('del').hidden=i<0;$('dlg').showModal()}
+const pt=v=>{if(!v.trim())return null;const m=v.trim().match(/^(-?\d+(?:\.\d+)?)[,;\s]+(-?\d+(?:\.\d+)?)$/);if(!m||Math.abs(m[1])>90||Math.abs(m[2])>180)throw'Координатты «41.9, 69.4» түрінде жазыңыз: алдымен ендік, сосын бойлық.';return[+m[1],+m[2]]};
+const put=l=>{App.save(JSON.stringify(l));sig='';list();$('dlg').close()};
+$('ok').onclick=()=>{try{const n=$('fn').value.trim(),len=+$('fl').value.replace(',','.')||0,lim=Math.round(+$('fs').value)||0;if(!n)throw'Атауын жазыңыз.';if(len<0||len>500)throw'Ұзындығын тексеріңіз.';if(lim&&(lim<40||lim>140))throw'Шек 40 пен 140 аралығында болуы керек.';
+  const s={n,len,lim},a=pt($('fa').value),b=pt($('fb').value);if(a)s.a=a;if(b)s.b=b;const l=secs.slice();cur<0?l.push(s):l[cur]=s;put(l)}catch(e){$('err').textContent=String(e)}};
+$('del').onclick=()=>put(secs.filter((_,i)=>i!==cur));$('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(-1);
+
+// --- карта
+const NAME={sheriff:'Шериф',crash:'Апат',works:'Жол жөндеу',ice:'Көктайғақ',jam:'Пробка'},rad=Math.PI/180;
+const dist=(a,b)=>{const x=Math.sin((b[1]-a[1])*rad/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin((b[0]-a[0])*rad/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad,ang=(a,b)=>((a-b+540)%360+360)%360-180;
+const line=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});let wayVer=-1,cand=null,cpin=null,dpin=null,mid=false;
+let map,car,ready=false,follow=true,pos=null,head=0,pins=new Map(),voted=new Set(),asking=null;
+try{
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[67,48],zoom:4,maxPitch:70,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+ map.on('style.load',()=>{for(const l of map.getStyle().layers)if(l.type==='symbol'&&!/shield/.test(l.id)&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:kk'],['get','name']]);
+  map.addSource('way',{type:'geojson',data:line([])});const sy=map.getStyle().layers.find(l=>l.type==='symbol')?.id,lo={'line-cap':'round','line-join':'round'};
+  map.addLayer({id:'w0',type:'line',source:'way',layout:lo,paint:{'line-color':'#fff','line-width':16}},sy);map.addLayer({id:'w1',type:'line',source:'way',layout:lo,paint:{'line-color':'#1f7fe0','line-width':10}},sy);ready=true;wayVer=-1;paint();traffic()});
+ map.on('click',e=>{if(!$('pick').hidden)choose([e.lngLat.lng,e.lngLat.lat],'Картадағы нүкте')});
+ const e=E('div');e.innerHTML='<svg width="56" height="56" viewBox="0 0 56 56"><path d="M28 5l20 44-20-11L8 49z" fill="#fff" stroke="#0b4fa8" stroke-width="5" stroke-linejoin="round"/></svg>';
+ car=new maplibregl.Marker({element:e,pitchAlignment:'map',rotationAlignment:'map'});
+ map.on('dragstart',()=>{follow=false;$('me').hidden=!S.run||mid});
+}catch(x){msg('Бұл телефонда 3D карта ашылмады. Есеп пен дауыс жұмыс істей береді.')}
+// --- картаның түсі
+let isN=null;const P=k=>App.pref(k);
+const nightNow=()=>{const t=P('theme'),h=new Date().getHours();return t?t==='night':h<7||h>=19};
+const DAY={bg:'#f1f0ea',wood:'#bcd9a8',grass:'#dcebcf',sand:'#f3e9c8',use:'#e6e4da',water:'#9ccbec',case1:'#c07c12',case2:'#c2c7cc',big:'#ffc13d',mid:'#ffe79a',small:'#ffffff',bld:'#d8d2c6',txt:'#1a232d',halo:'#ffffff',rail:'#9aa3ab'},NIGHT={bg:'#161d25',wood:'#1b2d24',grass:'#19261f',sand:'#2a2820',use:'#1b242d',water:'#123451',case1:'#0a0e12',case2:'#0a0e12',big:'#a87a1c',mid:'#5d6b78',small:'#3a4854',bld:'#2b3844',txt:'#eaf0f5',halo:'#10161c',rail:'#4b5863'};
+function paint(){
+ const n=nightNow();document.documentElement.classList.toggle('n',n);if(!ready||isN===n)return;const first=isN===null;isN=n;const c=n?NIGHT:DAY,set=(i,k,v)=>{try{map.setPaintProperty(i,k,v)}catch{}},lay=(i,k,v)=>{try{map.setLayoutProperty(i,k,v)}catch{}};
+ for(const l of map.getStyle().layers){const i=l.id,t=l.type;if(/^(w0|w1|tr|hill)$/.test(i))continue;
+  if(t==='background')set(i,'background-color',c.bg);else if(t==='raster'&&l.source==='ne2_shaded')lay(i,'visibility','none');
+  else if(t==='fill'){if(/^water/.test(i))set(i,'fill-color',c.water);else if(/wood/.test(i)||i==='park'){set(i,'fill-color',c.wood);set(i,'fill-opacity',.75)}else if(/grass|golf|cemetery|pitch|track/.test(i)){set(i,'fill-color',c.grass);set(i,'fill-opacity',.8)}else if(/sand/.test(i))set(i,'fill-color',c.sand);else if(/residential|school|hospital|aeroway/.test(i))set(i,'fill-color',c.use);else if(i==='building')set(i,'fill-color',c.bld);else if(/pattern|wetland/.test(i))lay(i,'visibility','none')}
+  else if(t==='fill-extrusion'){set(i,'fill-extrusion-color',c.bld);set(i,'fill-extrusion-opacity',n?.9:.85)}
+  else if(t==='line'){if(/^waterway/.test(i))set(i,'line-color',c.water);else if(/rail/.test(i))set(i,'line-color',c.rail);else if(/casing/.test(i))set(i,'line-color',/motorway|trunk_primary/.test(i)?c.case1:c.case2);else if(/motorway|trunk_primary/.test(i))set(i,'line-color',c.big);else if(/secondary|_link/.test(i))set(i,'line-color',c.mid);else if(/^(road|bridge|tunnel)_/.test(i))set(i,'line-color',c.small)}
+  else if(t==='symbol'){if(/one_way/.test(i))lay(i,'visibility','none');else if(!/shield/.test(i)){set(i,'text-color',/^water/.test(i)?(n?'#8fc4ea':'#1f5f93'):c.txt);set(i,'text-halo-color',c.halo);set(i,'text-halo-width',1.8);set(i,'text-halo-blur',0)}
+   if(first){if(/^poi_(r20|r7|transit)$/.test(i))lay(i,'visibility','none');if(i==='poi_r1'){map.setFilter(i,['match',['get','class'],['fuel','hospital','police','lodging'],true,false]);map.setLayerZoomRange(i,13.5,24);lay(i,'icon-size',1.3);lay(i,'text-size',13)}if(/^highway-name/.test(i)){lay(i,'text-size',15);lay(i,'text-font',['Noto Sans Bold'])}if(/^label_(village|town|other)$/.test(i))lay(i,'text-size',i==='label_town'?19:15)}}}
+ if(first){map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:13,attribution:'Terrain Tiles'});map.addLayer({id:'hill',type:'hillshade',source:'dem',paint:{}},map.getStyle().layers.find(l=>l['source-layer']==='transportation')?.id)}
+ set('hill','hillshade-exaggeration',n?.35:.4);set('hill','hillshade-shadow-color',n?'#05080b':'#8a7a55');set('hill','hillshade-highlight-color',n?'#2b3844':'#ffffff');
+ set('w0','line-color',n?'#0a0e12':'#ffffff');set('w1','line-color',n?'#4c9dff':'#1f6fe0');
+}
+setInterval(paint,60000);
+// --- пробка (TomTom)
+function traffic(){
+ const on=P('traffic')==='1'&&P('ttkey');$('tr').lastChild.textContent=on?'Қосулы':'Өшірулі';if(!ready)return;
+ if(map.getLayer('tr'))map.removeLayer('tr');if(map.getSource('tr'))map.removeSource('tr');if(!on)return;
+ map.addSource('tr',{type:'raster',tileSize:256,maxzoom:20,attribution:'© TomTom',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/'+(isN?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)]});
+ map.addLayer({id:'tr',type:'raster',source:'tr',paint:{'raster-opacity':.9}},'w0');
+}
+setInterval(()=>{if(P('traffic')==='1'&&!document.hidden)traffic()},12e4);
+$('tr').onclick=()=>{if(!P('ttkey')){$('tk').hidden=!$('tk').hidden;return}App.setPref('traffic',P('traffic')==='1'?'0':'1');traffic()};
+$('ks').onclick=()=>{const v=$('key').value.trim();if(!/^[\w-]{16,80}$/.test(v))return msg('Кілт дұрыс көшірілмеген сияқты.');App.setPref('ttkey',v);App.setPref('traffic','1');$('tk').hidden=true;$('key').value='';traffic();msg('Кілт сақталды. Түстер шықпаса, кілтті тексеріңіз.')};
+// --- таңдаулар
+function segs(){document.querySelectorAll('select[data-p]').forEach(x=>{x.value=P(x.dataset.p);if(x.selectedIndex<0)x.value=''})}
+document.querySelectorAll('select[data-p]').forEach(x=>x.onchange=()=>{const k=x.dataset.p;App.setPref(k,x.value);if(k==='voice'&&!x.value)App.sample('f');paint();if(k==='theme')traffic()});segs();paint();
+let small=false;try{small=localStorage.getItem('min')==='1'}catch{}const fold=()=>{$('pan').classList.toggle('min',small&&!!S.run);try{localStorage.setItem('min',small?'1':'0')}catch{}};
+{let y0=null;const g=$('grip');g.onpointerdown=e=>{y0=e.clientY;g.setPointerCapture(e.pointerId)};g.onpointerup=e=>{const d=e.clientY-y0;y0=null;small=Math.abs(d)>20?d>0:!small;fold()};g.onclick=e=>{if(e.detail===0){small=!small;fold()}}}
+let dot=null,askLoc=false;$('loc').onclick=()=>{if(S.run&&S.has){follow=true;dz=0;msg(S.gps?'Сіз осындасыз.':'Соңғы белгілі орныңыз. GPS сигналы қазір жоқ.');return}askLoc=true;msg('Орныңызды іздеп жатыр…');App.locate()};
+function here(la,lo,ac){if(S.run&&S.has)return;if(la==null){msg('Орын табылмады. Телефонда GPS қосулы ма, тексеріңіз.');return}if(!map)return;const p=[lo,la];if(!dot)dot=new maplibregl.Marker({element:E('div',null,'dot')});dot.setLngLat(p).addTo(map);map.easeTo({center:p,zoom:16,pitch:0,bearing:0,padding:{top:80,bottom:$('pan').offsetHeight,left:0,right:0},duration:700});msg('Сіз осындасыз, дәлдігі '+Math.round(ac)+' м шамасында.')}
+let dz=0;$('zi').onclick=()=>{follow&&S.run?dz=Math.min(2,dz+.6):map?.zoomIn()};$('zo').onclick=()=>{follow&&S.run?dz=Math.max(-6,dz-.6):map?.zoomOut()};
+const shut=()=>{$('menu').hidden=$('shade').hidden=true};$('mb').onclick=()=>{$('menu').hidden=$('shade').hidden=false;segs()};$('shade').onclick=$('close').onclick=shut;
+$('me').onclick=()=>{follow=true;$('me').hidden=true};
+function pin(id,p,t,c){let q=pins.get(id);if(!q){const e=E('div',null,'pin');e.append(E('span',t,'tag'+(c||'')));q=new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat(p).addTo(map);pins.set(id,q)}else{q.setLngLat(p);q.getElement().firstChild.textContent=t}}
+function marks(){if(!map)return;const on=new Set();secs.forEach((s,i)=>['a','b'].forEach((e,j)=>{if(s[e]){const id=i+e;on.add(id);pin(id,[s[e][1],s[e][0]],(s.n.split(' – ')[j]||'Арка')+' қақпасы',' a')}}));(S.reps||[]).forEach(r=>{on.add(r.id);pin(r.id,[r.lon,r.lat],NAME[r.type]+', '+r.min+' мин')});for(const[i,m]of pins)if(!on.has(i)){m.remove();pins.delete(i)}}
+let lastF=0,P2D=false;setInterval(()=>P2D=P('tilt')==='flat',500);function fly(n){const dt=Math.min(.1,(n-lastF)/1000);lastF=n;
+ if(map&&S.run&&S.has){const to=[S.lon,S.lat];if(!pos||dist(pos,to)>1){if(!pos){car.setLngLat(to).addTo(map);dot?.remove();dot=null}pos=to;head=S.head}const f=Math.min(1,dt*2.5);pos=[pos[0]+(to[0]-pos[0])*f,pos[1]+(to[1]-pos[1])*f];head+=ang(S.head,head)*f;car.setLngLat(pos).setRotation(head);
+  if(follow&&!mid)map.jumpTo({center:pos,bearing:head,pitch:P2D?0:60,zoom:(S.speed>90?15.2:S.speed>50?15.8:16.4)+dz,padding:{top:innerHeight*(small?.4:.24),bottom:$('pan').offsetHeight,left:0,right:0}})}
+ requestAnimationFrame(fly)}requestAnimationFrame(fly);
+// --- экран
+const I={up:'<path d="M20 35V6M9 17L20 6l11 11"/>',down:'<path d="M20 5v29M9 23l11 11 11-11"/>',stop:'<path d="M14 9v22M26 9v22"/>',gps:'<circle cx="20" cy="20" r="9"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/>',left:'<path d="M32 35V18H8M17 9l-9 9 9 9"/>',right:'<path d="M8 35V18h24M23 9l9 9-9 9"/>',uturn:'<path d="M30 35V16a9 9 0 0 0-18 0v14M5 23l7 8 7-8"/>',round:'<circle cx="20" cy="15" r="9"/><path d="M20 24v12M29 15h8"/>',flag:'<path d="M10 36V5h20l-5 7 5 7H10"/>',warn:'<path d="M20 5l16 29H4zM20 16v8M20 29v1"/>'};let ic='';
+function ban(c,i,t,p){$('ban').className=c;if(ic!==i){ic=i;$('ico').innerHTML='<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round">'+I[i]+'</svg>'}$('bt').textContent=t;$('bp').textContent=p}
+const nm=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' м':k(m/1000)+' км';
+const km=x=>x<1?Math.max(1,Math.round(x*10))*100+' м':k(x)+' км';
+function tick(){
+ S=JSON.parse(App.state());const a=S.run&&S.act>=0,lim=a&&S.lim>0,me=[S.lon,S.lat];
+ const ahead=S.run&&S.gps?(S.reps||[]).map(r=>({r,d:dist(me,[r.lon,r.lat]),x:Math.abs(ang(brg(me,[r.lon,r.lat]),S.head))})).sort((p,q)=>p.d-q.d):[];
+ const nv=S.nav;
+ const next=ahead.find(o=>o.d<2&&o.d>.1&&o.x<50),past=ahead.find(o=>o.d<.6&&o.d>.1&&o.x>120&&!voted.has(o.r.id)&&o.r.min>0);
+ const m=Math.max(1,Math.ceil((S.wait||0)/60));
+ if(!S.run)ban('','gps','Жолға дайын','«Бастау» батырмасын басыңыз');
+ else if(!S.gps)ban('','gps','GPS іздеп жатыр','Ашық аспан астында тұрыңыз');
+ else if(lim&&S.rest)ban('stop','stop','Демалыс орнында кідіріңіз',m+' мин. Жол жиегінде тоқтамаңыз');
+ else if(lim&&S.over&&S.speed>S.adv+1)ban('stop','down','Баяулаңыз','Әрі қарай '+S.adv+' км/сағ асырмаңыз');
+ else if(next)ban('sun','warn','Алда '+NAME[next.r.type].toLowerCase()+', '+km(next.d),next.r.min+' мин бұрын, '+next.r.yes+' жүргізуші растады');
+ else if(nv&&nv.err&&!nv.ready)ban('stop','warn',nv.err,nv.name);
+ else if(nv&&!nv.ready)ban('','gps','Жол салынып жатыр',nv.name);
+ else if(nv&&nv.txt)ban('',nv.mod==='arrive'?'flag':nv.mod==='round'?'round':nv.mod==='uturn'?'uturn':/left/.test(nv.mod)?'left':/right/.test(nv.mod)?'right':'up',nm(nv.m),nv.txt+(nv.way&&nv.mod!=='arrive'?': '+nv.way:''));
+ else if(lim)ban('','up',S.adv+' асырмаңыз',S.over?'Орташа түсіп келеді':'Орташа жылдамдық қалыпты');
+ else if(a)ban('','up','Орташа жылдамдық аймағы','Шек қойылмаған');
+ else if(S.result)ban(S.rover?'stop':'','up',S.rover?'Шектен асты':'Аймақ аяқталды',S.result);
+ else ban('','up','Бақылау қосулы',S.near>=0?'Ең жақын арка '+km(S.near):'Аркалар әлі белгіленбеген');
+ $('lim').hidden=!lim;$('lim').textContent=S.lim;$('now').textContent=S.run&&S.gps?Math.round(S.speed):'–';
+ $('avg').textContent=a?Math.round(S.avg):S.run&&S.gps&&S.trip>=0?Math.round(S.trip):'–';$('avg').className=a&&S.over?'bad':'';$('avl').textContent=!a?'сапар орташасы':lim?(S.over?'орташа, шегі '+S.lim:'орташа, шегі '+S.lim):'орташа';
+ $('prog').hidden=!(a&&S.len);if(a&&S.len){$('fill').style.width=S.d/S.len*100+'%';$('fill').className=S.over?'bad':'';$('left').textContent=k(S.len-S.d)+' км қалды';const n=S.name.split(' – ');if(S.from===1)n.reverse();$('e0').textContent=n[0]||'';$('e1').textContent=n[1]||''}
+ $('trip').hidden=!nv;if(nv){$('tn').textContent=nv.name;const e=new Date(Date.now()+(nv.min||0)*6e4),h=Math.floor((nv.min||0)/60);$('ti').textContent=nv.left==null?'GPS пен интернет күтілуде':k(nv.left)+' км, '+(h?h+' сағ ':'')+Math.round(nv.min%60)+' мин, '+e.getHours()+':'+String(e.getMinutes()).padStart(2,'0')+' шамасында'}
+ if(ready&&S.run&&S.geoVer!==wayVer){wayVer=S.geoVer;map.getSource('way').setData(line(JSON.parse(App.geo())))}if(ready&&!S.run&&wayVer!==-1){wayVer=-1;map.getSource('way').setData(line([]))}
+ if(map&&nv&&!dpin)dpin=new maplibregl.Marker({color:'#d8121c'}).setLngLat([nv.lon,nv.lat]).addTo(map);else if(dpin&&nv)dpin.setLngLat([nv.lon,nv.lat]);else if(dpin){dpin.remove();dpin=null}
+ $('idle').hidden=!!S.run;$('nums').hidden=!S.run;if(!S.run&&pos){pos=null;car?.remove();$('me').hidden=true}
+ fold();
+ list();marks();
+}
+$('go').onclick=()=>{App.start(false);follow=true;setTimeout(tick,300)};$('stop').onclick=()=>{App.stop();setTimeout(tick,300)};$('demo').onclick=()=>{App.start(true);follow=true;shut();setTimeout(tick,300)};
+// --- баратын жерді таңдау
+function pickMode(on){mid=on;$('pick').hidden=!on;$('pan').hidden=on;$('ban').hidden=on;$('mb').hidden=on;$('zm').hidden=on;$('cand').hidden=true;$('me').hidden=true;$('res').replaceChildren();$('ph').textContent='Атын жазыңыз немесе картадан жерді басыңыз.';cpin?.remove();cpin=null;cand=null;
+ if(!map)return;const pad={top:0,bottom:0,left:0,right:0};if(on)map.easeTo({center:S.has?[S.lon,S.lat]:map.getCenter(),zoom:S.has?11:map.getZoom(),pitch:0,bearing:0,padding:pad,duration:500});else follow=true}
+function choose(p,n){cand={p,n};if(map){cpin?.remove();cpin=new maplibregl.Marker({color:'#d8121c'}).setLngLat(p).addTo(map)}$('cn').textContent=n+(S.has?', түзу сызықпен '+k(dist([S.lon,S.lat],p),0)+' км':'');$('cand').hidden=false}
+function found(l){$('res').replaceChildren();if(!l||!l.length){$('ph').textContent=l?'Табылмады. Басқаша жазып көріңіз немесе картадан басыңыз.':'Іздеу істемеді. Интернетті тексеріңіз.';return}$('ph').textContent='Деректер: OpenStreetMap';
+ l.forEach(x=>{const n=x.name||x.display_name.split(',')[0],b=E('button',n);b.type='button';b.append(E('small',x.display_name.split(', ').slice(1).join(', ')));b.onclick=()=>{const p=[+x.lon,+x.lat];$('res').replaceChildren();$('sq').blur();choose(p,n);map?.easeTo({center:p,zoom:13,duration:600})};$('res').append(b)})}
+$('to').onclick=$('to0').onclick=()=>pickMode(true);$('pb').onclick=()=>pickMode(false);$('cx').onclick=()=>{if(cand){cpin?.remove();cpin=null;cand=null;$('cand').hidden=true}};
+$('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)return;$('ph').textContent='Іздеп жатыр…';$('res').replaceChildren();App.find(q)};
+$('cgo').onclick=()=>{if(!cand)return;App.go(cand.p[1],cand.p[0],cand.n);pickMode(false);setTimeout(tick,300)};$('tx').onclick=()=>{App.cancel();setTimeout(tick,300)};
+
+tick();setInterval(tick,500);
+</script></body></html>
