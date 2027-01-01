@@ -77,6 +77,8 @@ if (!window.App) (() => {
       this.total = this.cum.at(-1); this.steps = []; let sum = 0; for (const l of r.legs) for (const x of l.steps) { const t = x.maneuver.type, mod = x.maneuver.modifier || '', st = !mod || mod === 'straight', round = /^(rot|roundabout)/.test(t); this.steps.push({ at: sum / Math.max(1, r.distance) * this.total, type: t, mod, exit: x.maneuver.exit || 0, name: x.name || x.ref || '', said: 0, quiet: t === 'depart' || t === 'notification' || t.startsWith('exit ') || t === 'new name' || st && !round && t !== 'arrive' }); sum += x.distance; }
       this.seg = 0; this.miss = 0; this.along = 0;
     }
+    // Жол салынғанда «жол салынды» демей, бірден алғашқы бұрылысты айтады
+    first() { const s = this.next(); if (!s || this.arrived || this.lost || s.said) return; const m = s.at - this.along; if (m > 2500) return; s.said = m <= 500 ? 2 : 1; this.say(dist(m) + ' ' + kk(s) + '.', s.type === 'arrive' ? '' : s.name); }
     dir() { const a = this.p[this.seg], b = this.p[Math.min(this.p.length - 1, this.seg + 1)]; return bear(a[1], a[0], b[1], b[0]); }
     next() { return this.steps.find(s => !s.quiet && s.at > this.along - 5); } left() { return Math.max(0, this.total - this.along); }
     scan(y, x, a, b, best) { const kx = 111194.9 * Math.cos(y * R), ky = 111194.9; for (let i = Math.max(0, a); i < Math.min(this.p.length - 1, b); i++) { const [p, q] = [this.p[i], this.p[i + 1]], ax = (p[0] - x) * kx, ay = (p[1] - y) * ky, dx = (q[0] - p[0]) * kx, dy = (q[1] - p[1]) * ky, z = dx * dx + dy * dy, f = z ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / z)) : 0, d = Math.hypot(ax + f * dx, ay + f * dy); if (d < best.d - 1e-6) best = { d, i, a: this.cum[i] + f * (this.cum[i + 1] - this.cum[i]) }; } return best; }
@@ -124,7 +126,7 @@ if (!window.App) (() => {
   async function route(re) {
     const mine = did = ver, w = st.want; st.loading = true; st.again = Date.now() + 15000; const base = `https://router.project-osrm.org/route/v1/driving/${eng.lon.toFixed(6)},${eng.lat.toFixed(6)};${w[1].toFixed(6)},${w[0].toFixed(6)}?overview=full&geometries=geojson&steps=true`, ask = async u => { const r = await fetch(u); return r.json(); };
     let n = null, err = ''; try { let j = null; if (eng.hasHead && eng.speed > 20) { j = await ask(base + '&bearings=' + (Math.round(eng.head) % 360 + 360) % 360 + ',60;').catch(() => null); if (j?.code !== 'Ok') j = null; } j ||= await ask(base); if (j.code === 'NoRoute' || j.code === 'NoSegment') err = 'Бұл жерге жол табылмады'; else n = new Nav(j, voice); } catch { err = 'Жол салынбады, интернетті тексеріңіз'; }
-    st.loading = false; if (mine !== ver || !st.run) return; st.err = err; if (!n) return; nav = n; st.geo = JSON.stringify(n.p); st.geoVer++; voice(re ? 'Жол қайта салынды.' : 'Жол салынды.');
+    st.loading = false; if (mine !== ver || !st.run) return; st.err = err; if (!n) return; nav = n; st.geo = JSON.stringify(n.p); st.geoVer++; n.fix(eng.lat, eng.lon, 20, eng.speed); n.first();
   }
   function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(sim); sim = null; st.run = st.demo = false; st.last = 0; nav = null; st.geo = '[]'; st.geoVer++; st.want = null; ver++; lock?.release?.().catch(() => {}); lock = null; }
   function start(demo) {
@@ -133,7 +135,7 @@ if (!window.App) (() => {
       eng.set([{ n: 'Сынақ – Жол', len: 29.84, lim: 88, a: [42, 69.5], b: [42 + 29840 / 111194.9, 69.5] }]); let y = 41.996, t = 1e6;
       sim = setInterval(() => { for (let k = 0; k < 5; k++) { const v = (eng.act >= 0 && eng.el > 480 ? Math.max(60, eng.adv - 1) : 104) / 3.6; y += v / 111194.9; t += 1000; eng.fix(y, 69.5, v, 5, t); } st.last = Date.now(); st.acc = 5; if (y > 42.2735) { clearInterval(sim); setTimeout(() => { if (st.demo) stop(); }, 8000); } }, 250); return;
     }
-    eng.set(secs()); if (!navigator.geolocation) { stop(); window.denied(); return; } voice('Бақылау қосылды.');
+    eng.set(secs()); if (!navigator.geolocation) { stop(); window.denied(); return; }
     watch = navigator.geolocation.watchPosition(p => { const c = p.coords; st.last = Date.now(); st.acc = c.accuracy; eng.fix(c.latitude, c.longitude, c.speed, c.accuracy, p.timestamp); guide(c.accuracy); }, e => { if (e.code === 1) { stop(); window.denied(); } }, { enableHighAccuracy: true, maximumAge: 0 });
   }
   document.addEventListener('pointerdown', unlock);
