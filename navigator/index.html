@@ -15,7 +15,7 @@ button{min-height:44px;border:1.5px solid var(--line);border-radius:14px;backgro
 #pick{position:fixed;inset:0 0 auto 0;padding:12px;background:var(--bg);display:grid;gap:10px;z-index:3;border-radius:0 0 18px 18px;max-height:60%;overflow:auto}#pick form{display:flex;gap:8px}#pick form input{flex:1}#res{display:grid;gap:6px}#res button{text-align:left;font-weight:600}#res small{display:block;font-weight:500;color:var(--soft)}
 #cand{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;padding:16px;display:grid;gap:12px;z-index:3}#cand{max-height:62vh;overflow:auto;box-shadow:0 -2px 14px #0003}#cand h2{font-size:20px;overflow-wrap:anywhere}#cand header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#cx{width:40px;height:40px;min-height:40px;padding:0;border:0;font-size:26px;line-height:1;flex:none}#ca{font-size:15px}#ca:empty,#ci:empty,#ck:empty{display:none}#ci{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}#ci dt{color:var(--soft)}#ci dd{margin:0;overflow-wrap:anywhere}#ci a{color:var(--mark);font-weight:600;text-decoration:none}@media(min-width:700px){#cand{left:16px;right:auto;bottom:16px;width:380px;border-radius:18px}}
 #trip{display:flex;align-items:center;gap:12px;justify-content:space-between}#trip b{font-size:18px}#trip button{min-height:44px}#to{background:var(--sign);border-color:var(--sign);color:#fff}
-#me{position:fixed;right:12px;top:120px}#mb{position:fixed;left:12px;top:96px;width:44px;height:44px;padding:0;display:grid;place-items:center}#zm{position:fixed;right:12px;top:96px;display:grid;gap:8px}#zm svg,#mb svg{width:22px;height:22px}#zm button{width:44px;padding:0;font-size:22px;display:grid;place-items:center}#me{display:none!important}#loc{color:var(--mark)}.dot{width:22px;height:22px;border-radius:50%;background:#1f6fe0;border:4px solid #fff;box-shadow:0 0 0 2px #1f6fe0}
+#me{position:fixed;right:12px;top:120px}#mb{position:fixed;left:12px;top:96px;width:44px;height:44px;padding:0;display:grid;place-items:center}#zm{position:fixed;right:12px;top:96px;display:grid;gap:8px}#zm svg,#mb svg{width:22px;height:22px}#zm button{width:44px;padding:0;font-size:22px;display:grid;place-items:center}#me{display:none!important}#loc{color:var(--mark)}#tb circle{fill:currentColor}#tb[aria-pressed=false]{color:var(--soft)}#tb[aria-pressed=true] .c1{fill:#f0303a}#tb[aria-pressed=true] .c2{fill:#ffab1f}#tb[aria-pressed=true] .c3{fill:#35b44a}#tb[aria-pressed=true] .no{display:none}.dot{width:22px;height:22px;border-radius:50%;background:#1f6fe0;border:4px solid #fff;box-shadow:0 0 0 2px #1f6fe0}
 #grip{display:block;width:100%;min-height:28px;margin:-8px 0 -6px;border:0;background:none;padding:0}#grip i{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:auto}
 #pan.min #prog,#pan.min #trip,#pan.min .l{display:none}
 #shade{position:fixed;inset:0;background:#0009;z-index:5}
@@ -36,7 +36,7 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 <div id="map"></div>
 <div id="ban"><span id="ico"></span><div><h1 id="bt"></h1><p id="bp"></p></div><span id="lim" hidden></span></div>
 <button id="mb" aria-label="Мәзір"><svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M4 7h20M4 14h20M4 21h20"/></svg></button>
-<div id="zm"><button id="zi" aria-label="Жақындату">+</button><button id="zo" aria-label="Алыстату">−</button><button id="loc" aria-label="Мен қайдамын"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2" fill="currentColor"/><path d="M14 2v4M14 22v4M2 14h4M22 14h4"/></svg></button></div>
+<div id="zm"><button id="zi" aria-label="Жақындату">+</button><button id="zo" aria-label="Алыстату">−</button><button id="loc" aria-label="Мен қайдамын"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2" fill="currentColor"/><path d="M14 2v4M14 22v4M2 14h4M22 14h4"/></svg></button><button id="tb" aria-label="Пробка" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle class="c1" cx="12" cy="7" r="2"/><circle class="c2" cx="12" cy="12" r="2"/><circle class="c3" cx="12" cy="17" r="2"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <button id="me" hidden>Орныма қайту</button>
 <section id="pick" hidden><form id="sf"><input id="sq" type="search" enterkeyhint="search" placeholder="Қала, ауыл, көше" aria-label="Баратын жер"><button class="pri">Іздеу</button></form><div id="res"></div><p class="hint" id="ph">Атын жазыңыз немесе картадан кез келген орынды басыңыз.</p><button id="pb">Артқа</button></section>
 <section id="cand" hidden><header><div><h2 id="cn"></h2><div class="l" id="ck"></div></div><button id="cx" aria-label="Жабу">×</button></header><div id="ca"></div><dl id="ci"></dl><button class="pri" id="cgo">Жол салу</button></section>
@@ -131,7 +131,7 @@ function paint(){
 setInterval(paint,60000);
 // --- пробка (TomTom)
 function traffic(){
- const on=P('traffic')==='1'&&P('ttkey');$('tr').lastChild.textContent=on?'Қосулы':'Өшірулі';if(!ready)return;
+ const on=P('traffic')==='1'&&P('ttkey');$('tr').lastChild.textContent=on?'Қосулы':'Өшірулі';$('tb').setAttribute('aria-pressed',!!on);if(!ready)return;
  if(!on){if(map.getLayer('tr'))map.removeLayer('tr');if(map.getSource('tr'))map.removeSource('tr');return}
  const u=['https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)];
  if(map.getSource('tr')){map.getSource('tr').setTiles(u);return}
@@ -141,6 +141,7 @@ function traffic(){
 }
 setInterval(()=>{if(P('traffic')==='1'&&!document.hidden)traffic()},12e4);
 $('tr').onclick=()=>{if(!P('ttkey')){$('tk').hidden=!$('tk').hidden;return}App.setPref('traffic',P('traffic')==='1'?'0':'1');traffic()};
+$('tb').onclick=()=>{if(!P('ttkey')){$('mb').click();$('tk').hidden=false;return}$('tr').onclick();msg(P('traffic')==='1'?'Пробка қосылды':'Пробка жасырылды')};
 $('ks').onclick=()=>{const v=$('key').value.trim();if(!/^[\w-]{16,80}$/.test(v))return msg('Кілт дұрыс көшірілмеген сияқты.');App.setPref('ttkey',v);App.setPref('traffic','1');$('tk').hidden=true;$('key').value='';traffic();msg('Кілт сақталды. Түстер шықпаса, кілтті тексеріңіз.')};
 // --- таңдаулар
 function segs(){document.querySelectorAll('select[data-p]').forEach(x=>{x.value=P(x.dataset.p);if(x.selectedIndex<0)x.value=''})}
