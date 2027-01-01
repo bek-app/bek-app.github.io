@@ -3,7 +3,7 @@ if (!window.App) (() => {
   const R = Math.PI / 180, hav = (a, b, c, d) => 12742000 * Math.asin(Math.sqrt(Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2));
   const bear = (a, b, c, d) => Math.atan2(Math.sin((d - b) * R) * Math.cos(c * R), Math.cos(a * R) * Math.sin(c * R) - Math.sin(a * R) * Math.cos(c * R) * Math.cos((d - b) * R)) / R;
   const get = (k, d) => { try { return localStorage.getItem('o_' + k) ?? d; } catch { return mem[k] ?? d; } }, mem = {}, put = (k, v) => { mem[k] = v; try { localStorage.setItem('o_' + k, v); } catch {} };
-  const DEF = [['Монтайтас – Қазығұрт', 29.84, 88], ['Қазығұрт – Атамекен', 31.66, 0], ['Жібек жолы – Ақшолақ', 21.892, 0], ['Ақшолақ – Луговое', 72.458, 0], ['Луговое – Ақтоған', 28.485, 0], ['Ақтоған – Қайнар', 114.652, 0]].map(([n, len, lim]) => ({ n, len, lim }));
+  let DEF = [['Монтайтас – Қазығұрт', 29.84, 88], ['Қазығұрт – Атамекен', 31.66, 0], ['Жібек жолы – Ақшолақ', 21.892, 0], ['Ақшолақ – Луговое', 72.458, 0], ['Луговое – Ақтоған', 28.485, 0], ['Ақтоған – Қайнар', 114.652, 0]].map(([n, len, lim]) => ({ n, len, lim }));
   const NEAR = 150, HIT = 80, REARM = 500;
 
   class Engine {
@@ -125,7 +125,7 @@ if (!window.App) (() => {
     if (st.loading || t < st.again && !fresh || !(fresh || !nav || nav.lost)) return; route(!fresh && !!nav);
   }
   const gait = () => ({ foot: 1, bike: 2, scooter: 2 })[get('u_mode', 'car')] || 0, xy = (a, b) => a.toFixed(6) + ',' + b.toFixed(6);
-  const road = (w, q) => (w ? `https://routing.openstreetmap.de/routed-${w > 1 ? 'bike/route/v1/bike' : 'foot/route/v1/foot'}/` : 'https://router.project-osrm.org/route/v1/driving/') + q;
+  const road = (w, q) => (window.API ? `${API}/route/${w > 1 ? 'bike' : w ? 'foot' : 'car'}/` : w ? `https://routing.openstreetmap.de/routed-${w > 1 ? 'bike/route/v1/bike' : 'foot/route/v1/foot'}/` : 'https://router.project-osrm.org/route/v1/driving/') + q;
   async function route(re) {
     const mine = did = ver, w = st.want, walk = gait(); eng.walk = walk; st.loading = true; st.again = Date.now() + 15000; const pts = [[eng.lon, eng.lat], ...(st.via || []), [w[1], w[0]]], base = road(walk, `${pts.map(x => xy(...x)).join(';')}?overview=full&geometries=geojson&steps=true`), ask = async u => { const r = await fetch(u); return r.json(); };
     let n = null, err = ''; try { let j = null; if (eng.hasHead && eng.speed > 20) { j = await ask(base + '&bearings=' + (Math.round(eng.head) % 360 + 360) % 360 + ',60' + ';'.repeat(pts.length - 1)).catch(() => null); if (j?.code !== 'Ok') j = null; } j ||= await ask(base); if (j.code === 'NoRoute' || j.code === 'NoSegment') err = 'Бұл жерге жол табылмады'; else { n = new Nav(j, voice, walk); if (get('u_mode') === 'scooter') n.dur = n.total / 4.2; } } catch { err = 'Жол салынбады, интернетті тексеріңіз'; }
@@ -172,6 +172,7 @@ if (!window.App) (() => {
     },
     // Картадағы нысанның OSM нөмірі болса, дәл соның деректері; аты сәйкеспесе, нүкте бойынша іздеу
     // Таңдалған жерге машинамен және жаяу: [минут, км] не null
+    defs(l) { DEF = l; if (st.run && !st.demo && !eng.walk) eng.set(secs()); },
     async plan(pts, mode, full) { const w = { foot: 1, bike: 2, scooter: 2 }[mode] || 0; try { const r = await fetch(road(w, pts.map(x => xy(...x)).join(';') + (full ? '?overview=full&geometries=geojson' : '?overview=false'))), j = await r.json(), q = j.code === 'Ok' && j.routes[0]; return q ? { min: (mode === 'scooter' ? q.distance / 4.2 : q.duration) / 60, km: q.distance / 1000, geo: q.geometry?.coordinates } : null; } catch { return null; } },
     async eta(a, b, mode) { const r = await this.plan([a, b], mode); return r && [r.min, r.km]; },
     async addr(la, lo) { try { const a = (await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=kk,ru&lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}`)).json()).address || {}; return [a.road, a.house_number].filter(Boolean).join(', ') || a.suburb || a.city || a.village || ''; } catch { return ''; } },
