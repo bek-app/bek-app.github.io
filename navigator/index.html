@@ -66,7 +66,7 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 <div class="row"><button type="button" id="del">Жою</button><button type="button" id="cancel">Болдырмау</button></div><button type="button" class="pri" id="ok">Сақтау</button></form></dialog>
 <div id="msg" role="status"></div>
 <script src="maplibre-gl.js"></script>
-<script src="app.js?7"></script>
+<script src="app.js?8"></script>
 <script>
 const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},k=(x,n=1)=>x.toFixed(n).replace('.',',');
 let secs=JSON.parse(App.secs()),cur=-1,S={},msgT=0,sig='';
@@ -130,8 +130,8 @@ setInterval(paint,60000);
 function traffic(){
  const on=P('traffic')==='1'&&P('ttkey');$('tr').lastChild.textContent=on?'Қосулы':'Өшірулі';if(!ready)return;
  if(map.getLayer('tr'))map.removeLayer('tr');if(map.getSource('tr'))map.removeSource('tr');if(!on)return;
- map.addSource('tr',{type:'raster',tileSize:256,maxzoom:20,attribution:'© TomTom',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/'+(isN?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)]});
- map.addLayer({id:'tr',type:'raster',source:'tr',paint:{'raster-opacity':.9}},'w0');
+ map.addSource('tr',{type:'raster',tileSize:512,maxzoom:20,attribution:'© TomTom',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/'+(isN?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&thickness=14&key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)]});
+ map.addLayer({id:'tr',type:'raster',source:'tr',paint:{'raster-opacity':1}},'w0');
 }
 setInterval(()=>{if(P('traffic')==='1'&&!document.hidden)traffic()},12e4);
 $('tr').onclick=()=>{if(!P('ttkey')){$('tk').hidden=!$('tk').hidden;return}App.setPref('traffic',P('traffic')==='1'?'0':'1');traffic()};
