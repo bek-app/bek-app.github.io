@@ -86,7 +86,7 @@ if (!window.App) (() => {
       if (this.arrived) return; let e = this.seg; while (e < this.p.length - 1 && this.cum[e] < this.along + 400 + v * 3) e++;
       const tol = Math.max(45, acc * 1.5); let b = this.scan(y, x, this.seg - 3, e + 1, { d: 1e9 }); if (b.d > tol) b = this.scan(y, x, 0, this.p.length, b); if (b.d > tol) { if (++this.miss >= 5 && v > (this.walk ? 1.5 : 4)) this.lost = true; return; }
       this.miss = 0; this.seg = b.i; this.along = b.a; if (this.left() < (this.walk ? 15 : 35)) { this.arrived = true; this.say('Межелі жерге жеттіңіз.'); return; }
-      const s = this.next(); if (!s) return; const m = s.at - this.along, F = v > 70, mid = F ? 500 : 220, lvl = this.walk ? m <= 15 ? 3 : m <= 110 ? 2 : 0 : m <= (F ? 130 : 45) ? 3 : m <= mid ? 2 : m <= (F ? 2100 : 550) ? 1 : 0; if (lvl <= s.said || s.type === 'arrive' && lvl === 3) return;
+      const s = this.next(); if (!s) return; const m = s.at - this.along, F = v > 70, mid = F ? 500 : 220, W = this.walk > 1 ? 2 : 1, lvl = this.walk ? m <= 15 * W ? 3 : m <= 110 * W ? 2 : 0 : m <= (F ? 130 : 45) ? 3 : m <= mid ? 2 : m <= (F ? 2100 : 550) ? 1 : 0; if (lvl <= s.said || s.type === 'arrive' && lvl === 3) return;
       const soon = s.said === 1 && lvl === 2 && m < 60; s.said = lvl === 1 && m < mid * 1.6 ? 2 : lvl; if (soon) return;
       this.say(lvl === 3 ? cap(kk(s)) + '.' : dist(m) + ' ' + kk(s) + '.', s.type === 'arrive' ? '' : s.name);
     }
@@ -123,22 +123,27 @@ if (!window.App) (() => {
     if (nav && !fresh) { nav.fix(eng.lat, eng.lon, acc, eng.speed); if (nav.arrived) { st.want = null; ver++; } }
     if (st.loading || t < st.again && !fresh || !(fresh || !nav || nav.lost)) return; route(!fresh && !!nav);
   }
-  const foot = () => get('u_mode', 'car') === 'foot', xy = (a, b) => a.toFixed(6) + ',' + b.toFixed(6);
-  const road = (w, q) => (w ? 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/' : 'https://router.project-osrm.org/route/v1/driving/') + q;
+  const gait = () => ({ foot: 1, bike: 2 })[get('u_mode', 'car')] || 0, xy = (a, b) => a.toFixed(6) + ',' + b.toFixed(6);
+  const road = (w, q) => (w ? `https://routing.openstreetmap.de/routed-${w > 1 ? 'bike/route/v1/bike' : 'foot/route/v1/foot'}/` : 'https://router.project-osrm.org/route/v1/driving/') + q;
   async function route(re) {
-    const mine = did = ver, w = st.want, walk = foot(); eng.walk = walk; st.loading = true; st.again = Date.now() + 15000; const base = road(walk, `${xy(eng.lon, eng.lat)};${xy(w[1], w[0])}?overview=full&geometries=geojson&steps=true`), ask = async u => { const r = await fetch(u); return r.json(); };
+    const mine = did = ver, w = st.want, walk = gait(); eng.walk = walk; st.loading = true; st.again = Date.now() + 15000; const base = road(walk, `${xy(eng.lon, eng.lat)};${xy(w[1], w[0])}?overview=full&geometries=geojson&steps=true`), ask = async u => { const r = await fetch(u); return r.json(); };
     let n = null, err = ''; try { let j = null; if (eng.hasHead && eng.speed > 20) { j = await ask(base + '&bearings=' + (Math.round(eng.head) % 360 + 360) % 360 + ',60;').catch(() => null); if (j?.code !== 'Ok') j = null; } j ||= await ask(base); if (j.code === 'NoRoute' || j.code === 'NoSegment') err = 'Бұл жерге жол табылмады'; else n = new Nav(j, voice, walk); } catch { err = 'Жол салынбады, интернетті тексеріңіз'; }
     st.loading = false; if (mine !== ver || !st.run) return; st.err = err; if (!n) return; nav = n; st.geo = JSON.stringify(n.p); st.geoVer++; n.fix(eng.lat, eng.lon, 20, eng.speed); n.first();
   }
   function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(sim); sim = null; st.run = st.demo = false; st.last = 0; nav = null; st.geo = '[]'; st.geoVer++; st.want = null; ver++; lock?.release?.().catch(() => {}); lock = null; }
+  // Дәлдігі нашар орын (ноутбук, үй іші): жол салуға жарайды, бірақ жылдамдық пен қақпа есебіне қосылмайды
+  let rough = null; function place0(q) { if (!(q.acc < 5000)) return; const k = eng.secs; eng.secs = []; eng.has = false; eng.fix(q.la, q.lo, 0, 60, Date.now()); eng.secs = k; st.coarse = true; st.acc = q.acc; }
   function start(demo) {
-    const w = st.want, nm = st.name; stop(); st.want = w; st.name = nm; unlock(); eng = new Engine(voice); st.run = true; st.demo = demo; st.said = ''; st.acc = -1; keep();
+    const w = st.want, nm = st.name; stop(); st.want = w; st.name = nm; unlock(); eng = new Engine(voice); st.run = true; st.coarse = false; st.demo = demo; st.said = ''; st.acc = -1; keep();
     if (demo) { // 1 секунд = 20 секунд жол
       eng.set([{ n: 'Сынақ – Жол', len: 29.84, lim: 88, a: [42, 69.5], b: [42 + 29840 / 111194.9, 69.5] }]); let y = 41.996, t = 1e6;
       sim = setInterval(() => { for (let k = 0; k < 5; k++) { const v = (eng.act >= 0 && eng.el > 480 ? Math.max(60, eng.adv - 1) : 104) / 3.6; y += v / 111194.9; t += 1000; eng.fix(y, 69.5, v, 5, t); } st.last = Date.now(); st.acc = 5; if (y > 42.2735) { clearInterval(sim); setTimeout(() => { if (st.demo) stop(); }, 8000); } }, 250); return;
     }
-    eng.walk = foot() && !!st.want; eng.set(eng.walk ? [] : secs()); if (!navigator.geolocation) { stop(); window.denied(); return; }
-    watch = navigator.geolocation.watchPosition(p => { const c = p.coords; st.last = Date.now(); st.acc = c.accuracy; eng.fix(c.latitude, c.longitude, c.speed, c.accuracy, p.timestamp); guide(c.accuracy); }, e => { if (e.code === 1) { stop(); window.denied(); } }, { enableHighAccuracy: true, maximumAge: 0 });
+    eng.walk = st.want ? gait() : 0; eng.set(eng.walk ? [] : secs()); if (!navigator.geolocation) { stop(); window.denied(); return; }
+    if (rough && Date.now() - rough.at < 12e4) { place0(rough); guide(rough.acc); }
+    watch = navigator.geolocation.watchPosition(p => { const c = p.coords; st.last = Date.now(); st.acc = c.accuracy; rough = { la: c.latitude, lo: c.longitude, acc: c.accuracy, at: Date.now() };
+      if (c.accuracy > 60 && (!eng.has || st.coarse)) place0(rough); else { if (st.coarse && c.accuracy <= 60) { eng.has = false; st.coarse = false; } eng.fix(c.latitude, c.longitude, c.speed, c.accuracy, p.timestamp); }
+      guide(c.accuracy); }, e => { if (e.code === 1) { stop(); window.denied(); } }, { enableHighAccuracy: true, maximumAge: 0 });
   }
   // Тұрған жерде GPS жаңа нүкте жібермеуі мүмкін: салынбай қалған жолды соңғы орыннан қайта сұрайды
   setInterval(() => { if (st.run && !st.demo && st.want && eng?.has && !st.loading && (!nav || did !== ver)) guide(st.acc > 0 ? st.acc : 20); }, 1500);
@@ -147,15 +152,22 @@ if (!window.App) (() => {
     start, stop, state() {
       if (!st.run) return '{"run":false}'; const e = eng, a = e.act >= 0, s = a ? e.secs[e.act] : null; let n = null;
       if (st.want && !st.demo) { n = { name: st.name, lat: st.want[0], lon: st.want[1], err: st.err, loading: st.loading, ready: !!nav && !nav.lost }; if (nav) { const q = nav.next(); n.left = nav.left() / 1000; n.min = nav.dur / 60 * nav.left() / Math.max(1, nav.total); if (q) Object.assign(n, { txt: cap(kk(q)), way: q.name, mod: q.type === 'arrive' ? 'arrive' : q.type.startsWith('ro') ? 'round' : q.mod, m: Math.max(0, q.at - nav.along) }); } }
-      return JSON.stringify({ run: true, demo: st.demo, walk: !!eng.walk, gps: st.last > 0 && Date.now() - st.last < (e.speed < 5 ? 90000 : 8000), acc: st.acc, speed: e.speed, act: e.act, from: e.from, name: a ? s.n : '', len: a ? s.len : 0, lim: a ? s.lim : 0, avg: e.avg, el: e.el, d: e.d, adv: e.adv, over: e.over, rest: e.rest, wait: e.wait, said: st.said, result: e.result, rover: e.rover, near: e.near(), lat: e.lat, lon: e.lon, head: !e.hasHead && nav ? nav.dir() : e.head, has: e.has, reps: [], trip: e.trip(), nav: n, geoVer: st.geoVer });
+      return JSON.stringify({ run: true, demo: st.demo, walk: eng.walk || 0, gps: st.last > 0 && Date.now() - st.last < (e.speed < 5 ? 90000 : 8000), acc: st.acc, speed: e.speed, act: e.act, from: e.from, name: a ? s.n : '', len: a ? s.len : 0, lim: a ? s.lim : 0, avg: e.avg, el: e.el, d: e.d, adv: e.adv, over: e.over, rest: e.rest, wait: e.wait, said: st.said, result: e.result, rover: e.rover, near: e.near(), lat: e.lat, lon: e.lon, head: !e.hasHead && nav ? nav.dir() : e.head, has: e.has, reps: [], trip: e.trip(), nav: n, geoVer: st.geoVer });
     },
     secs: () => JSON.stringify(secs()), save(j) { put('secs', j); if (st.run && !st.demo && !eng.walk) eng.set(JSON.parse(j)); return true; },
     mark(i, e) { if (!st.run || st.demo || Date.now() - st.last > 5000 || st.acc > 60 || !eng.mark(i, e)) return false; put('secs', JSON.stringify(eng.dump())); return true; },
-    go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); else { eng.walk = foot(); eng.set(eng.walk ? [] : secs()); if (eng.has) guide(st.acc > 0 ? st.acc : 20); } }, cancel() { st.want = null; ver++; if (st.run && !st.demo) { eng.walk = false; eng.set(secs()); if (eng.has) guide(20); } }, geo: () => st.geo,
-    async find(q) {
-      const e = encodeURIComponent(q), ask = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
-      try { found(await ask('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + e)); return; } catch {}
-      try { const p = eng?.has ? `&lat=${eng.lat.toFixed(1)}&lon=${eng.lon.toFixed(1)}` : '&lat=48&lon=67'; const j = await ask('https://photon.komoot.io/api/?limit=8&bbox=46,39,88,56' + p + '&q=' + e); found(j.features.map(f => { const a = f.properties, n = a.name || a.street || q; return { name: n, display_name: [n, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), type: a.osm_value, osm_type: a.osm_type, osm_id: a.osm_id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })); } catch { found(null); }
+    go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); else { eng.walk = gait(); eng.set(eng.walk ? [] : secs()); if (eng.has) guide(st.acc > 0 ? st.acc : 20); } }, cancel() { st.want = null; ver++; if (st.run && !st.demo) { eng.walk = 0; eng.set(secs()); if (eng.has) guide(20); } }, geo: () => st.geo,
+    // at = [бойлық, ендік] берілсе, тек сол қала төңірегінен (шамамен 35 км) іздейді; табылмаса, барлық жерден
+    async find(q, at) {
+      const mine = this.fid = (this.fid || 0) + 1, e = encodeURIComponent(q), ask = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }, wait = t => new Promise(r => setTimeout(r, t));
+      const box = at && [at[0] - .5, at[1] - .32, at[0] + .5, at[1] + .32].map(x => x.toFixed(4)).join(',');
+      const nom = b => ask('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=kk,ru&countrycodes=kz,uz,kg,ru' + (b ? `&bounded=1&viewbox=${b}` : '') + '&q=' + e);
+      const pho = async b => (await ask('https://photon.komoot.io/api/?limit=10&bbox=' + (b || '46,39,88,56') + (at ? `&lat=${at[1].toFixed(2)}&lon=${at[0].toFixed(2)}` : '&lat=48&lon=67') + '&q=' + e)).features.map(f => { const a = f.properties; return { name: a.name || '', address: { road: a.street, house_number: a.housenumber, city: a.city || a.county, state: a.state }, display_name: [a.name || a.street || q, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), type: a.osm_value, osm_type: a.osm_type, osm_id: a.osm_id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; });
+      const get1 = async b => { try { return await nom(b); } catch { return pho(b); } };
+      try {
+        let l = await get1(box), all = !box; if (box && !l.length) { await wait(1100); if (mine !== this.fid) return; l = await get1(''); all = true; }
+        if (mine === this.fid) found(l, all ? (box ? 'far' : 'all') : 'near');
+      } catch { if (mine === this.fid) found(null); }
     },
     // Картадағы нысанның OSM нөмірі болса, дәл соның деректері; аты сәйкеспесе, нүкте бойынша іздеу
     // Таңдалған жерге машинамен және жаяу: [минут, км] не null
@@ -167,7 +179,7 @@ if (!window.App) (() => {
       try { named(la, lo, await ask(`reverse?${Q}&zoom=18&lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}`)); } catch {}
     },
     boot() { // ашылғанда: алдымен жылдам шамалас орын, сосын дәлі
-      const g = navigator.geolocation; if (!g) return; let fine = false; const ok = p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+      const g = navigator.geolocation; if (!g) return; let fine = false; const ok = p => { rough = { la: p.coords.latitude, lo: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; here(p.coords.latitude, p.coords.longitude, p.coords.accuracy); };
       g.getCurrentPosition(p => { if (!fine) ok(p); }, () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
       g.getCurrentPosition(p => { fine = true; ok(p); }, e => { if (e.code === 1) denied(); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });
     },
