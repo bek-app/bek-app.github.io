@@ -172,6 +172,18 @@ if (!window.App) (() => {
     // Картадағы нысанның OSM нөмірі болса, дәл соның деректері; аты сәйкеспесе, нүкте бойынша іздеу
     // Таңдалған жерге машинамен және жаяу: [минут, км] не null
     async eta(a, b, walk) { try { const r = await fetch(road(walk, `${xy(...a)};${xy(...b)}?overview=false`)), j = await r.json(), q = j.code === 'Ok' && j.routes[0]; return q ? [q.duration / 60, q.distance / 1000] : null; } catch { return null; } },
+    // Тегін фото (Wikimedia Commons): нысанның өз суреті, болмаса 70 м маңайда түсірілгендер
+    async photos(la, lo, t = {}) {
+      const api = (h, q) => fetch(`https://${h}/w/api.php?format=json&origin=*&${q}`).then(r => r.json()), info = '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640&iiextmetadatafilter=Artist|LicenseShortName';
+      const txt = h => new DOMParser().parseFromString(h || '', 'text/html').body.textContent.trim().slice(0, 60), out = j => Object.values(j.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).map(x => ({ i: x.imageinfo?.[0], t: x.title })).filter(x => x.i && /jpe?g|png|webp/.test(x.i.mime) && /^https:\/\/upload\.wikimedia\.org\//.test(x.i.thumburl || '')).map(x => ({ src: x.i.thumburl, page: x.i.descriptionurl, by: [txt(x.i.extmetadata?.Artist?.value), txt(x.i.extmetadata?.LicenseShortName?.value)].filter(Boolean).join(', ') }));
+      const files = async l => l.length ? out(await api('commons.wikimedia.org', 'action=query&titles=' + encodeURIComponent(l.join('|')) + info)) : [];
+      try {
+        let f = []; const own = [t.wikimedia_commons, t.image].map(x => /File:([^?#]+)/.exec(decodeURIComponent(x || ''))?.[0]).filter(Boolean);
+        if (!own.length && /^Q\d+$/.test(t.wikidata || '')) { const j = await api('www.wikidata.org', 'action=wbgetclaims&property=P18&entity=' + t.wikidata); (j.claims?.P18 || []).slice(0, 3).forEach(c => { const v = c.mainsnak?.datavalue?.value; if (v) own.push('File:' + v); }); }
+        f = await files(own); if (f.length) return { own: true, l: f };
+        return { own: false, l: out(await api('commons.wikimedia.org', `action=query&generator=geosearch&ggscoord=${la.toFixed(5)}|${lo.toFixed(5)}&ggsradius=70&ggsnamespace=6&ggslimit=8` + info)) };
+      } catch { return { own: false, l: [] }; }
+    },
     async place(la, lo, id, name, isNamed) {
       const B = 'https://nominatim.openstreetmap.org/', Q = 'format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=kk,ru', ask = async u => { const r = await fetch(B + u); return r.ok ? r.json() : null; };
       const fit = x => x && [x.name, ...Object.values(x.namedetails || {})].some(v => same(v, name));

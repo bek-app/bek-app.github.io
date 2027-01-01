@@ -1,0 +1,3 @@
+Places data: Overture Maps Foundation (overturemaps.org), December 2026 release, filtered to Kazakhstan and reduced to a few fields on 2027-01-01.
+Sources: Meta and Microsoft (CDLA-Permissive-2.0, https://cdla.dev/permissive-2-0/), AllThePlaces (CC0-1.0),
+Foursquare Open Source Places, Copyright 2024 Foursquare Labs, Inc. (Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0). The files have been changed.
