@@ -125,7 +125,7 @@ if (!window.App) (() => {
     if (st.loading || t < st.again && !fresh || !(fresh || !nav || nav.lost)) return; route(!fresh && !!nav);
   }
   const gait = () => ({ foot: 1, bike: 2, scooter: 2 })[get('u_mode', 'car')] || 0, xy = (a, b) => a.toFixed(6) + ',' + b.toFixed(6);
-  const road = (w, q) => (window.API ? `${API}/route/${w > 1 ? 'bike' : w ? 'foot' : 'car'}/` : w ? `https://routing.openstreetmap.de/routed-${w > 1 ? 'bike/route/v1/bike' : 'foot/route/v1/foot'}/` : 'https://router.project-osrm.org/route/v1/driving/') + q;
+  const road = (w, q) => (window.API && window.OWN_ROUTE !== false ? `${API}/route/${w > 1 ? 'bike' : w ? 'foot' : 'car'}/` : w ? `https://routing.openstreetmap.de/routed-${w > 1 ? 'bike/route/v1/bike' : 'foot/route/v1/foot'}/` : 'https://router.project-osrm.org/route/v1/driving/') + q;
   async function route(re) {
     const mine = did = ver, w = st.want, walk = gait(); eng.walk = walk; st.loading = true; st.again = Date.now() + 15000; const pts = [[eng.lon, eng.lat], ...(st.via || []), [w[1], w[0]]], base = road(walk, `${pts.map(x => xy(...x)).join(';')}?overview=full&geometries=geojson&steps=true`), ask = async u => { const r = await fetch(u); return r.json(); };
     let n = null, err = ''; try { let j = null; if (eng.hasHead && eng.speed > 20) { j = await ask(base + '&bearings=' + (Math.round(eng.head) % 360 + 360) % 360 + ',60' + ';'.repeat(pts.length - 1)).catch(() => null); if (j?.code !== 'Ok') j = null; } j ||= await ask(base); if (j.code === 'NoRoute' || j.code === 'NoSegment') err = 'Бұл жерге жол табылмады'; else { n = new Nav(j, voice, walk); if (get('u_mode') === 'scooter') n.dur = n.total / 4.2; } } catch { err = 'Жол салынбады, интернетті тексеріңіз'; }
