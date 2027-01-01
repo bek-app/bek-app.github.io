@@ -142,6 +142,7 @@ if (!window.App) (() => {
       try { found(await ask('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + e)); return; } catch {}
       try { const p = eng?.has ? `&lat=${eng.lat.toFixed(1)}&lon=${eng.lon.toFixed(1)}` : '&lat=48&lon=67'; const j = await ask('https://photon.komoot.io/api/?limit=8&bbox=46,39,88,56' + p + '&q=' + e); found(j.features.map(f => { const a = f.properties, n = a.name || a.street || q; return { name: n, display_name: [n, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })); } catch { found(null); }
     },
+    reverse(la, lo) { fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=kk,ru&lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}`).then(r => r.ok ? r.json() : null).then(x => named(la, lo, x)).catch(() => {}); },
     locate() { navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy), e => e.code === 1 ? denied() : here(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }) : here(null); },
     pref: k => get('u_' + k, ''), setPref: (k, v) => put('u_' + k, v), sample() { voice('Баяулаңыз, жылдамдықты 80 километрден асырмаңыз.', '', true); }, server: () => '', setServer() {}, report: () => false, vote() {},
   };
