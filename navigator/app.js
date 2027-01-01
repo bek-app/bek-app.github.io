@@ -15,7 +15,14 @@ if (!window.App) (() => {
     }
     fix(la, lo, spd, acc, t) {
       if (acc > 60 || this.has && t <= this.now) return;
-      if (this.has) { let m = hav(this.lat, this.lon, la, lo); const dt = (t - this.now) / 1000; if (spd == null || spd < 0) spd = m / dt; else if (dt <= 3) m = spd * dt; if (spd > .8) this.odo += m; } else { this.hl = [la, lo]; this.began = t; }
+      if (this.has) {
+        // Тұрған кездегі GPS секіруін жүріс деп санамау: орын нақты жылжығанша бұрынғы нүктеде қалады
+        const far = hav(this.lat, this.lon, la, lo), dt = (t - this.held) / 1000, known = spd != null && spd >= 0, gate = Math.max(12, Math.min(acc, 40));
+        const go = known ? spd > 4 || spd > 1.2 && (this.mov || far > gate) || far > Math.max(40, acc * 2) : this.drift(la, lo, acc, t);
+        if (!go) { if (known || t - this.held > 4000) { this.mov = false; this.speed = 0; } this.now = t; this.update(); return; }
+        if (!known) spd = far / dt; if (!this.began) this.began = this.held; this.mov = true; this.odo += known && dt <= 3 ? spd * dt : far;
+      } else this.hl = [la, lo];
+      this.held = t;
       this.now = t; this.lat = la; this.lon = lo; this.has = true; this.speed = Math.max(0, spd || 0) * 3.6;
       if (hav(...this.hl, la, lo) > 25) { this.head = bear(...this.hl, la, lo); this.hasHead = true; this.hl = [la, lo]; }
       const hits = [];
@@ -28,6 +35,11 @@ if (!window.App) (() => {
       for (const [i, e, a, o] of hits) if (i === this.act && e !== this.from) this.finish(a, o);
       for (const [i, e, a, o] of hits) if (this.act < 0 && this.towards(i, e)) this.start(i, e, a, o);
       this.update();
+    }
+    // Жылдамдық берілмесе (үй іші, желі бойынша орын): соңғы 8 с пен одан бұрынғы 8 с орташа нүктелері анық алшақтаса ғана жүріс
+    drift(la, lo, acc, t) {
+      const w = this.win ||= []; w.push([la, lo, t]); while (w.length && t - w[0][2] > 16000) w.shift(); const a = w.filter(x => t - x[2] > 8000), b = w.filter(x => t - x[2] <= 8000); if (a.length < 2 || b.length < 2) return false;
+      const m = (l, k) => l.reduce((s, x) => s + x[k], 0) / l.length; return hav(m(a, 0), m(a, 1), m(b, 0), m(b, 1)) > Math.max(25, acc * 1.6);
     }
     towards(i, e) { const a = this.secs[i].end[e], b = this.secs[i].end[1 - e]; if (!b || !this.hasHead) return true; let x = Math.abs(bear(...a, ...b) - this.head) % 360; if (x > 180) x = 360 - x; return x < 100; }
     start(i, e, t, o) { Object.assign(this, { act: i, from: e, t0: t, odo0: o, over: false, rest: false, endSaid: false, last: t }); const l = this.secs[i].lim; this.say(l > 0 ? `Орташа жылдамдық аймағы басталды, шек ${l}.` : 'Орташа жылдамдық аймағы басталды.'); }
@@ -53,7 +65,7 @@ if (!window.App) (() => {
     mark(i, e) { if (!this.has || !this.secs[i]) return false; const s = this.secs[i]; s.end[e] = [this.lat, this.lon]; s.armed[e] = false; s.min[e] = 1e9; if (this.act === i && this.from !== e) this.finish(this.now, this.odo); else { this.act = -1; this.start(i, e, this.now, this.odo); } return true; }
     dump() { return this.secs.map(s => ({ n: s.n, len: s.len, lim: s.lim, ...(s.end[0] && { a: s.end[0] }), ...(s.end[1] && { b: s.end[1] }) })); }
     near() { let m = -1; if (this.has) this.secs.forEach(s => s.end.forEach(p => { if (p) { const x = hav(this.lat, this.lon, p[0], p[1]) / 1000; if (m < 0 || x < m) m = x; } })); return m; }
-    trip() { const s = (this.now - this.began) / 1000; return this.has && s >= 10 ? this.odo / s * 3.6 : -1; }
+    trip() { const s = (this.now - this.began) / 1000; return this.began && s >= 10 ? this.odo / s * 3.6 : -1; }
   }
 
   const KN = ['', 'бірінші', 'екінші', 'үшінші', 'төртінші', 'бесінші'], cap = s => s[0].toUpperCase() + s.slice(1);
@@ -65,6 +77,7 @@ if (!window.App) (() => {
       this.total = this.cum.at(-1); this.steps = []; let sum = 0; for (const l of r.legs) for (const x of l.steps) { const t = x.maneuver.type, mod = x.maneuver.modifier || '', st = !mod || mod === 'straight', round = /^(rot|roundabout)/.test(t); this.steps.push({ at: sum / Math.max(1, r.distance) * this.total, type: t, mod, exit: x.maneuver.exit || 0, name: x.name || x.ref || '', said: 0, quiet: t === 'depart' || t === 'notification' || t.startsWith('exit ') || t === 'new name' || st && !round && t !== 'arrive' }); sum += x.distance; }
       this.seg = 0; this.miss = 0; this.along = 0;
     }
+    dir() { const a = this.p[this.seg], b = this.p[Math.min(this.p.length - 1, this.seg + 1)]; return bear(a[1], a[0], b[1], b[0]); }
     next() { return this.steps.find(s => !s.quiet && s.at > this.along - 5); } left() { return Math.max(0, this.total - this.along); }
     scan(y, x, a, b, best) { const kx = 111194.9 * Math.cos(y * R), ky = 111194.9; for (let i = Math.max(0, a); i < Math.min(this.p.length - 1, b); i++) { const [p, q] = [this.p[i], this.p[i + 1]], ax = (p[0] - x) * kx, ay = (p[1] - y) * ky, dx = (q[0] - p[0]) * kx, dy = (q[1] - p[1]) * ky, z = dx * dx + dy * dy, f = z ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / z)) : 0, d = Math.hypot(ax + f * dx, ay + f * dy); if (d < best.d - 1e-6) best = { d, i, a: this.cum[i] + f * (this.cum[i + 1] - this.cum[i]) }; } return best; }
     fix(y, x, acc, v) {
@@ -119,7 +132,7 @@ if (!window.App) (() => {
     start, stop, state() {
       if (!st.run) return '{"run":false}'; const e = eng, a = e.act >= 0, s = a ? e.secs[e.act] : null; let n = null;
       if (st.want && !st.demo) { n = { name: st.name, lat: st.want[0], lon: st.want[1], err: st.err, loading: st.loading, ready: !!nav && !nav.lost }; if (nav) { const q = nav.next(); n.left = nav.left() / 1000; n.min = nav.dur / 60 * nav.left() / Math.max(1, nav.total); if (q) Object.assign(n, { txt: cap(kk(q)), way: q.name, mod: q.type === 'arrive' ? 'arrive' : q.type.startsWith('ro') ? 'round' : q.mod, m: Math.max(0, q.at - nav.along) }); } }
-      return JSON.stringify({ run: true, demo: st.demo, gps: st.last > 0 && Date.now() - st.last < 8000, acc: st.acc, speed: e.speed, act: e.act, from: e.from, name: a ? s.n : '', len: a ? s.len : 0, lim: a ? s.lim : 0, avg: e.avg, el: e.el, d: e.d, adv: e.adv, over: e.over, rest: e.rest, wait: e.wait, said: st.said, result: e.result, rover: e.rover, near: e.near(), lat: e.lat, lon: e.lon, head: e.head, has: e.has, reps: [], trip: e.trip(), nav: n, geoVer: st.geoVer });
+      return JSON.stringify({ run: true, demo: st.demo, gps: st.last > 0 && Date.now() - st.last < 8000, acc: st.acc, speed: e.speed, act: e.act, from: e.from, name: a ? s.n : '', len: a ? s.len : 0, lim: a ? s.lim : 0, avg: e.avg, el: e.el, d: e.d, adv: e.adv, over: e.over, rest: e.rest, wait: e.wait, said: st.said, result: e.result, rover: e.rover, near: e.near(), lat: e.lat, lon: e.lon, head: !e.hasHead && nav ? nav.dir() : e.head, has: e.has, reps: [], trip: e.trip(), nav: n, geoVer: st.geoVer });
     },
     secs: () => JSON.stringify(secs()), save(j) { put('secs', j); if (st.run && !st.demo) eng.set(JSON.parse(j)); return true; },
     mark(i, e) { if (!st.run || st.demo || Date.now() - st.last > 5000 || st.acc > 60 || !eng.mark(i, e)) return false; put('secs', JSON.stringify(eng.dump())); return true; },

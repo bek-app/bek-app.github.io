@@ -66,7 +66,7 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 <div class="row"><button type="button" id="del">Жою</button><button type="button" id="cancel">Болдырмау</button></div><button type="button" class="pri" id="ok">Сақтау</button></form></dialog>
 <div id="msg" role="status"></div>
 <script src="maplibre-gl.js"></script>
-<script src="app.js?2"></script>
+<script src="app.js?3"></script>
 <script>
 const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},k=(x,n=1)=>x.toFixed(n).replace('.',',');
 let secs=JSON.parse(App.secs()),cur=-1,S={},msgT=0,sig='';
@@ -109,13 +109,13 @@ try{
 // --- картаның түсі
 let isN=null;const P=k=>App.pref(k);
 const nightNow=()=>{const t=P('theme'),h=new Date().getHours();return t?t==='night':h<7||h>=19};
-const DAY={bg:'#f1f0ea',wood:'#bcd9a8',grass:'#dcebcf',sand:'#f3e9c8',use:'#e6e4da',water:'#9ccbec',case1:'#c07c12',case2:'#c2c7cc',big:'#ffc13d',mid:'#ffe79a',small:'#ffffff',bld:'#d8d2c6',txt:'#1a232d',halo:'#ffffff',rail:'#9aa3ab'},NIGHT={bg:'#161d25',wood:'#1b2d24',grass:'#19261f',sand:'#2a2820',use:'#1b242d',water:'#123451',case1:'#0a0e12',case2:'#0a0e12',big:'#a87a1c',mid:'#5d6b78',small:'#3a4854',bld:'#2b3844',txt:'#eaf0f5',halo:'#10161c',rail:'#4b5863'};
+const DAY={bg:'#f1f0ea',wood:'#bcd9a8',grass:'#dcebcf',sand:'#f3e9c8',use:'#e6e4da',water:'#9ccbec',case1:'#c07c12',case2:'#c2c7cc',big:'#ffc13d',mid:'#ffe79a',small:'#ffffff',bld:'#d8d2c6',txt:'#1a232d',halo:'#ffffff',rail:'#9aa3ab'},NIGHT={bg:'#161d25',wood:'#1b2d24',grass:'#19261f',sand:'#2a2820',use:'#1b242d',water:'#123451',case1:'#0a0e12',case2:'#0a0e12',big:'#d39a25',mid:'#8fa1b1',small:'#5b6d7e',bld:'#2b3844',txt:'#eaf0f5',halo:'#10161c',rail:'#4b5863'};
 function paint(){
  const n=nightNow();document.documentElement.classList.toggle('n',n);if(!ready||isN===n)return;const first=isN===null;isN=n;const c=n?NIGHT:DAY,set=(i,k,v)=>{try{map.setPaintProperty(i,k,v)}catch{}},lay=(i,k,v)=>{try{map.setLayoutProperty(i,k,v)}catch{}};
  for(const l of map.getStyle().layers){const i=l.id,t=l.type;if(/^(w0|w1|tr|hill)$/.test(i))continue;
   if(t==='background')set(i,'background-color',c.bg);else if(t==='raster'&&l.source==='ne2_shaded')lay(i,'visibility','none');
   else if(t==='fill'){if(/^water/.test(i))set(i,'fill-color',c.water);else if(/wood/.test(i)||i==='park'){set(i,'fill-color',c.wood);set(i,'fill-opacity',.75)}else if(/grass|golf|cemetery|pitch|track/.test(i)){set(i,'fill-color',c.grass);set(i,'fill-opacity',.8)}else if(/sand/.test(i))set(i,'fill-color',c.sand);else if(/residential|school|hospital|aeroway/.test(i))set(i,'fill-color',c.use);else if(i==='building')set(i,'fill-color',c.bld);else if(/pattern|wetland/.test(i))lay(i,'visibility','none')}
-  else if(t==='fill-extrusion'){set(i,'fill-extrusion-color',c.bld);set(i,'fill-extrusion-opacity',n?.9:.85)}
+  else if(t==='fill-extrusion'){set(i,'fill-extrusion-color',c.bld);set(i,'fill-extrusion-opacity',.55);set(i,'fill-extrusion-height',['*',.35,['coalesce',['get','render_height'],5]])}
   else if(t==='line'){if(/^waterway/.test(i))set(i,'line-color',c.water);else if(/rail/.test(i))set(i,'line-color',c.rail);else if(/casing/.test(i))set(i,'line-color',/motorway|trunk_primary/.test(i)?c.case1:c.case2);else if(/motorway|trunk_primary/.test(i))set(i,'line-color',c.big);else if(/secondary|_link/.test(i))set(i,'line-color',c.mid);else if(/^(road|bridge|tunnel)_/.test(i))set(i,'line-color',c.small)}
   else if(t==='symbol'){if(/one_way/.test(i))lay(i,'visibility','none');else if(!/shield/.test(i)){set(i,'text-color',/^water/.test(i)?(n?'#8fc4ea':'#1f5f93'):c.txt);set(i,'text-halo-color',c.halo);set(i,'text-halo-width',1.8);set(i,'text-halo-blur',0)}
    if(first){if(/^poi_(r20|r7|transit)$/.test(i))lay(i,'visibility','none');if(i==='poi_r1'){map.setFilter(i,['match',['get','class'],['fuel','hospital','police','lodging'],true,false]);map.setLayerZoomRange(i,13.5,24);lay(i,'icon-size',1.3);lay(i,'text-size',13)}if(/^highway-name/.test(i)){lay(i,'text-size',15);lay(i,'text-font',['Noto Sans Bold'])}if(/^label_(village|town|other)$/.test(i))lay(i,'text-size',i==='label_town'?19:15)}}}
@@ -148,7 +148,7 @@ function pin(id,p,t,c){let q=pins.get(id);if(!q){const e=E('div',null,'pin');e.a
 function marks(){if(!map)return;const on=new Set();secs.forEach((s,i)=>['a','b'].forEach((e,j)=>{if(s[e]){const id=i+e;on.add(id);pin(id,[s[e][1],s[e][0]],(s.n.split(' – ')[j]||'Арка')+' қақпасы',' a')}}));(S.reps||[]).forEach(r=>{on.add(r.id);pin(r.id,[r.lon,r.lat],NAME[r.type]+', '+r.min+' мин')});for(const[i,m]of pins)if(!on.has(i)){m.remove();pins.delete(i)}}
 let lastF=0,P2D=false;setInterval(()=>P2D=P('tilt')==='flat',500);function fly(n){const dt=Math.min(.1,(n-lastF)/1000);lastF=n;
  if(map&&S.run&&S.has){const to=[S.lon,S.lat];if(!pos||dist(pos,to)>1){if(!pos){car.setLngLat(to).addTo(map);dot?.remove();dot=null}pos=to;head=S.head}const f=Math.min(1,dt*2.5);pos=[pos[0]+(to[0]-pos[0])*f,pos[1]+(to[1]-pos[1])*f];head+=ang(S.head,head)*f;car.setLngLat(pos).setRotation(head);
-  if(follow&&!mid)map.jumpTo({center:pos,bearing:head,pitch:P2D?0:60,zoom:(S.speed>90?15.2:S.speed>50?15.8:16.4)+dz,padding:{top:innerHeight*(small?.4:.24),bottom:$('pan').offsetHeight,left:0,right:0}})}
+  if(follow&&!mid)map.jumpTo({center:pos,bearing:head,pitch:P2D?0:52,zoom:(S.speed>90?15.2:S.speed>50?15.8:16.4)+dz,padding:{top:innerHeight*(small?.4:.24),bottom:$('pan').offsetHeight,left:0,right:0}})}
  requestAnimationFrame(fly)}requestAnimationFrame(fly);
 // --- экран
 const I={up:'<path d="M20 35V6M9 17L20 6l11 11"/>',down:'<path d="M20 5v29M9 23l11 11 11-11"/>',stop:'<path d="M14 9v22M26 9v22"/>',gps:'<circle cx="20" cy="20" r="9"/><path d="M20 2v9M20 29v9M2 20h9M29 20h9"/>',left:'<path d="M32 35V18H8M17 9l-9 9 9 9"/>',right:'<path d="M8 35V18h24M23 9l9 9-9 9"/>',uturn:'<path d="M30 35V16a9 9 0 0 0-18 0v14M5 23l7 8 7-8"/>',round:'<circle cx="20" cy="15" r="9"/><path d="M20 24v12M29 15h8"/>',flag:'<path d="M10 36V5h20l-5 7 5 7H10"/>',warn:'<path d="M20 5l16 29H4zM20 16v8M20 29v1"/>'};let ic='';
