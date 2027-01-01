@@ -46,7 +46,7 @@ if (!window.App) (() => {
     finish(t, o) {
       const s = this.secs[this.act]; if (!(s.len > 0)) s.len = Math.round((o - this.odo0) / 10) / 100;
       this.avg = s.len / Math.max(1, (t - this.t0) / 1000) * 3600; this.rover = s.lim > 0 && this.avg > s.lim; this.result = s.n + ': ' + this.avg.toFixed(1).replace('.', ',') + ' км/сағ'; this.act = -1; this.over = false;
-      this.say(`Аймақ аяқталды, орташа жылдамдық ${this.rover ? Math.ceil(this.avg) : Math.round(this.avg)}${this.rover ? ', шектен асты.' : '.'}`);
+      this.say(`Аймақ аяқталды, орташа жылдамдық ${this.rover ? Math.ceil(this.avg) : Math.round(this.avg)}${this.rover ? ', шектен асты.' : '.'}`, '', false, s.lim > 0 ? '' : 'Аймақ аяқталды.');
     }
     update() {
       if (this.act < 0) return; const s = this.secs[this.act], raw = (this.odo - this.odo0) / 1000;
@@ -93,11 +93,20 @@ if (!window.App) (() => {
   // --- дауыс: жазылған сөйлемдер, WebAudio арқылы
   let ac, gain, tail = 0; const cache = new Map(), hash = s => { let x = 0; for (const c of s.toLowerCase()) x = Math.imul(31, x) + c.charCodeAt(0) | 0; return (x >>> 0).toString(16); };
   const unlock = () => { try { ac ||= new (window.AudioContext || webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} };
-  const load = k => { if (!cache.has(k)) cache.set(k, fetch('v/f/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { cache.delete(k); return null; })); if (cache.size > 60) cache.delete(cache.keys().next().value); return cache.get(k); };
+  const load = k => { if (!cache.has(k)) cache.set(k, fetch('v/i/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { cache.delete(k); return null; })); if (cache.size > 60) cache.delete(cache.keys().next().value); return cache.get(k); };
   const phone = t => { try { const V = speechSynthesis.getVoices(), v = V.find(x => /^kk/i.test(x.lang)); if (!v) return false; const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u); return true; } catch { return false; } };
-  async function voice(t, extra, force) {
+  // Экранда толық сөйлем, ал айтылатыны – ISSAI дауысымен жазылған 161 сөйлемнің жақыны. Жылдамдық төмен, кідіріс жоғары қарай дөңгелектеледі
+  const down = (n, l) => l.filter(x => x <= n).at(-1), up = (n, l) => l.find(x => x >= n) ?? l.at(-1);
+  const clip = t => t
+    .replace(/, шек (\d+)\.$/, (a, n) => n == 88 || n >= 40 && n <= 140 && n % 10 === 0 ? a : '.')
+    .replace(/жылдамдықты (\d+) кило/, (a, n) => `жылдамдықты ${down(+n, [40, 50, 60, 65, 70, 75, 80, 85, 88, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140]) ?? n} кило`)
+    .replace(/^(Аймақ аяқталды, орташа жылдамдық) \d+(, шектен асты)?\.$/, (a, b, c) => b + (c ? ' шектен асты.' : ' қалыпты.'))
+    .replace(/кетті, жол жиегінде емес, демалыс орнында (\d+)/, (a, n) => `кетті, демалыс орнында ${up(+n, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30])}`)
+    .replace(/^(\d+) метрден/, (a, n) => (n < 175 ? 100 : n < 275 ? 200 : n < 400 ? 300 : n < 800 ? 500 : '1 кило') + (n < 800 ? ' метрден' : 'метрден'))
+    .replace(/^(\d+) километрден/, (a, n) => Math.min(2, n) + ' километрден');
+  async function voice(t, extra, force, c) {
     st.said = t; const m = get('u_voice', ''); if (m === 'off' && !force) return; if (m === 'phone' && !force && phone(t + (extra ? ' ' + extra + '.' : ''))) return;
-    unlock(); if (!ac) return; const b = await load(hash(t)); if (!b) { phone(t); return; } if (tail - ac.currentTime > 6) return;
+    unlock(); if (!ac) return; const b = await load(hash(c || clip(t))); if (!b) { phone(t); return; } if (tail - ac.currentTime > 6) return;
     const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); const at = Math.max(ac.currentTime + .03, tail); s.start(at); tail = at + b.duration + .15;
   }
 
@@ -140,9 +149,15 @@ if (!window.App) (() => {
     async find(q) {
       const e = encodeURIComponent(q), ask = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
       try { found(await ask('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + e)); return; } catch {}
-      try { const p = eng?.has ? `&lat=${eng.lat.toFixed(1)}&lon=${eng.lon.toFixed(1)}` : '&lat=48&lon=67'; const j = await ask('https://photon.komoot.io/api/?limit=8&bbox=46,39,88,56' + p + '&q=' + e); found(j.features.map(f => { const a = f.properties, n = a.name || a.street || q; return { name: n, display_name: [n, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })); } catch { found(null); }
+      try { const p = eng?.has ? `&lat=${eng.lat.toFixed(1)}&lon=${eng.lon.toFixed(1)}` : '&lat=48&lon=67'; const j = await ask('https://photon.komoot.io/api/?limit=8&bbox=46,39,88,56' + p + '&q=' + e); found(j.features.map(f => { const a = f.properties, n = a.name || a.street || q; return { name: n, display_name: [n, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), type: a.osm_value, osm_type: a.osm_type, osm_id: a.osm_id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })); } catch { found(null); }
     },
-    reverse(la, lo) { fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=kk,ru&lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}`).then(r => r.ok ? r.json() : null).then(x => named(la, lo, x)).catch(() => {}); },
+    // Картадағы нысанның OSM нөмірі болса, дәл соның деректері; аты сәйкеспесе, нүкте бойынша іздеу
+    async place(la, lo, id, name, isNamed) {
+      const B = 'https://nominatim.openstreetmap.org/', Q = 'format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=kk,ru', ask = async u => { const r = await fetch(B + u); return r.ok ? r.json() : null; };
+      const fit = x => x && [x.name, ...Object.values(x.namedetails || {})].some(v => same(v, name));
+      try { if (/^[NWR]\d+$/.test(id)) { const x = (await ask(`lookup?${Q}&osm_ids=${id}`))?.[0]; if (fit(x) || x && !isNamed) return named(la, lo, x); await new Promise(r => setTimeout(r, 1100)); } } catch {}
+      try { named(la, lo, await ask(`reverse?${Q}&zoom=18&lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}`)); } catch {}
+    },
     boot() { // ашылғанда: алдымен жылдам шамалас орын, сосын дәлі
       const g = navigator.geolocation; if (!g) return; let fine = false; const ok = p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
       g.getCurrentPosition(p => { if (!fine) ok(p); }, () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
@@ -151,5 +166,5 @@ if (!window.App) (() => {
     locate() { navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy), e => e.code === 1 ? denied() : here(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }) : here(null); },
     pref: k => get('u_' + k, ''), setPref: (k, v) => put('u_' + k, v), sample() { voice('Баяулаңыз, жылдамдықты 80 километрден асырмаңыз.', '', true); }, server: () => '', setServer() {}, report: () => false, vote() {},
   };
-  window.__t = { Engine, Nav, hash };
+  window.__t = { Engine, Nav, hash, clip };
 })();
