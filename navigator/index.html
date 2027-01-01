@@ -130,7 +130,7 @@ setInterval(paint,60000);
 function traffic(){
  const on=P('traffic')==='1'&&P('ttkey');$('tr').lastChild.textContent=on?'Қосулы':'Өшірулі';if(!ready)return;
  if(map.getLayer('tr'))map.removeLayer('tr');if(map.getSource('tr'))map.removeSource('tr');if(!on)return;
- map.addSource('tr',{type:'raster',tileSize:512,maxzoom:20,attribution:'© TomTom',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/'+(isN?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&thickness=14&key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)]});
+ map.addSource('tr',{type:'raster',tileSize:512,maxzoom:20,attribution:'© TomTom',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/'+(isN?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&key='+encodeURIComponent(P('ttkey'))+'&t='+Math.floor(Date.now()/12e4)]});
  map.addLayer({id:'tr',type:'raster',source:'tr',paint:{'raster-opacity':1}},'w0');
 }
 setInterval(()=>{if(P('traffic')==='1'&&!document.hidden)traffic()},12e4);
