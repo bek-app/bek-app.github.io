@@ -65,7 +65,7 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 <div class="row"><button type="button" id="del">Жою</button><button type="button" id="cancel">Болдырмау</button></div><button type="button" class="pri" id="ok">Сақтау</button></form></dialog>
 <div id="msg" role="status"></div>
 <script src="maplibre-gl.js"></script>
-<script src="app.js?4"></script>
+<script src="app.js?5"></script>
 <script>
 const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},k=(x,n=1)=>x.toFixed(n).replace('.',',');
 let secs=JSON.parse(App.secs()),cur=-1,S={},msgT=0,sig='';
@@ -95,8 +95,10 @@ const dist=(a,b)=>{const x=Math.sin((b[1]-a[1])*rad/2)**2+Math.cos(a[1]*rad)*Mat
 const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad,ang=(a,b)=>((a-b+540)%360+360)%360-180;
 const line=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});let wayVer=-1,cand=null,cpin=null,dpin=null,mid=false;
 let map,car,ready=false,follow=true,pos=null,head=0,pins=new Map(),voted=new Set(),asking=null;
+let seen=null,seenT=0,touched=false;try{const v=JSON.parse(localStorage.getItem('seen'));if(v&&isFinite(v[0])&&isFinite(v[1]))seen=v}catch{}
+const see=p=>{if(Date.now()-seenT<1e4)return;seenT=Date.now();try{localStorage.setItem('seen',JSON.stringify(p))}catch{}};
 try{
- map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[67,48],zoom:4,maxPitch:70,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:seen||[67,48],zoom:seen?15:4,maxPitch:70,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
  map.on('style.load',()=>{for(const l of map.getStyle().layers)if(l.type==='symbol'&&!/shield/.test(l.id)&&JSON.stringify(l.layout?.['text-field']||'').includes('name'))map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:kk'],['get','name']]);
   map.addSource('way',{type:'geojson',data:line([])});const sy=map.getStyle().layers.find(l=>l.type==='symbol')?.id,lo={'line-cap':'round','line-join':'round'};
   map.addLayer({id:'w0',type:'line',source:'way',layout:lo,paint:{'line-color':'#fff','line-width':16}},sy);map.addLayer({id:'w1',type:'line',source:'way',layout:lo,paint:{'line-color':'#1f7fe0','line-width':10}},sy);ready=true;wayVer=-1;paint();traffic()});
@@ -138,9 +140,9 @@ function segs(){document.querySelectorAll('select[data-p]').forEach(x=>{x.value=
 document.querySelectorAll('select[data-p]').forEach(x=>x.onchange=()=>{const k=x.dataset.p;App.setPref(k,x.value);if(k==='voice'&&!x.value)App.sample('f');paint();if(k==='theme')traffic()});segs();paint();
 let small=false;try{small=localStorage.getItem('min')==='1'}catch{}const fold=()=>{$('pan').classList.toggle('min',small&&!!S.run);try{localStorage.setItem('min',small?'1':'0')}catch{}};
 {let y0=null;const g=$('grip');g.onpointerdown=e=>{y0=e.clientY;g.setPointerCapture(e.pointerId)};g.onpointerup=e=>{const d=e.clientY-y0;y0=null;small=Math.abs(d)>20?d>0:!small;fold()};g.onclick=e=>{if(e.detail===0){small=!small;fold()}}}
-let dot=null,askLoc=false,myPos=null;$('loc').onclick=()=>{if(S.run&&S.has){follow=true;dz=0;msg(S.gps?'Сіз осындасыз.':'Соңғы белгілі орныңыз. GPS сигналы қазір жоқ.');return}askLoc=true;msg('Орныңызды іздеп жатыр…');App.locate()};
-function here(la,lo,ac){if(S.run&&S.has)return;if(la==null){msg('Орын табылмады. Телефонда GPS қосулы ма, тексеріңіз.');return}if(!map)return;const p=myPos=[lo,la];if(!dot)dot=new maplibregl.Marker({element:E('div',null,'dot')});dot.setLngLat(p).addTo(map);map.easeTo({center:p,zoom:16,pitch:0,bearing:0,padding:{top:80,bottom:$('pan').offsetHeight,left:0,right:0},duration:700});msg('Сіз осындасыз, дәлдігі '+Math.round(ac)+' м шамасында.')}
-let dz=0;$('zi').onclick=()=>{follow&&S.run?dz=Math.min(2,dz+.6):map?.zoomIn()};$('zo').onclick=()=>{follow&&S.run?dz=Math.max(-6,dz-.6):map?.zoomOut()};
+let dot=null,askLoc=false,myPos=null,boot=false;$('map').addEventListener('pointerdown',()=>{touched=true});$('loc').onclick=()=>{if(S.run&&S.has){follow=true;dz=0;msg(S.gps?'Сіз осындасыз.':'Соңғы белгілі орныңыз. GPS сигналы қазір жоқ.');return}askLoc=true;boot=false;msg('Орныңызды іздеп жатыр…');App.locate()};
+function here(la,lo,ac){if(S.run&&S.has)return;if(la==null){if(!boot)msg('Орын табылмады. Телефонда GPS қосулы ма, тексеріңіз.');return}if(!map)return;const p=myPos=[lo,la];if(!dot)dot=new maplibregl.Marker({element:E('div',null,'dot')});dot.setLngLat(p).addTo(map);see(p);const v={center:p,zoom:ac>1000?12:ac>200?14:16,pitch:0,bearing:0,padding:{top:80,bottom:$('pan').offsetHeight,left:0,right:0}};if(boot){if(!touched&&$('cand').hidden)map.jumpTo(v);return}map.easeTo({...v,duration:700});msg('Сіз осындасыз, дәлдігі '+Math.round(ac)+' м шамасында.')}
+let dz=0;$('zi').onclick=()=>{touched=true;follow&&S.run?dz=Math.min(2,dz+.6):map?.zoomIn()};$('zo').onclick=()=>{touched=true;follow&&S.run?dz=Math.max(-6,dz-.6):map?.zoomOut()};
 const shut=()=>{$('menu').hidden=$('shade').hidden=true};$('mb').onclick=()=>{$('menu').hidden=$('shade').hidden=false;segs()};$('shade').onclick=$('close').onclick=shut;
 $('me').onclick=()=>{follow=true;$('me').hidden=true};
 function pin(id,p,t,c){let q=pins.get(id);if(!q){const e=E('div',null,'pin');e.append(E('span',t,'tag'+(c||'')));q=new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat(p).addTo(map);pins.set(id,q)}else{q.setLngLat(p);q.getElement().firstChild.textContent=t}}
@@ -154,7 +156,7 @@ const I={up:'<path d="M20 35V6M9 17L20 6l11 11"/>',down:'<path d="M20 5v29M9 23l
 function ban(c,i,t,p){$('ban').className=c;if(ic!==i){ic=i;$('ico').innerHTML='<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round">'+I[i]+'</svg>'}$('bt').textContent=t;$('bp').textContent=p}
 const nm=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' м':k(m/1000)+' км';
 const km=x=>x<1?Math.max(1,Math.round(x*10))*100+' м':k(x)+' км';
-function tick(){
+function tick(){if(S.run&&S.has)see([S.lon,S.lat]);
  S=JSON.parse(App.state());const a=S.run&&S.act>=0,lim=a&&S.lim>0,me=[S.lon,S.lat];
  const ahead=S.run&&S.gps?(S.reps||[]).map(r=>({r,d:dist(me,[r.lon,r.lat]),x:Math.abs(ang(brg(me,[r.lon,r.lat]),S.head))})).sort((p,q)=>p.d-q.d):[];
  const nv=S.nav;
@@ -202,4 +204,5 @@ $('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)retur
 $('cgo').onclick=()=>{if(!cand)return;App.go(cand.p[1],cand.p[0],cand.n);pickMode(false);setTimeout(tick,300)};$('tx').onclick=()=>{App.cancel();setTimeout(tick,300)};
 
 tick();setInterval(tick,500);
+if(map){boot=true;(App.boot||App.locate).call(App)}
 </script></body></html>
