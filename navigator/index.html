@@ -66,7 +66,7 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 <div class="row"><button type="button" id="del">Жою</button><button type="button" id="cancel">Болдырмау</button></div><button type="button" class="pri" id="ok">Сақтау</button></form></dialog>
 <div id="msg" role="status"></div>
 <script src="maplibre-gl.js"></script>
-<script src="app.js"></script>
+<script src="app.js?2"></script>
 <script>
 const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},k=(x,n=1)=>x.toFixed(n).replace('.',',');
 let secs=JSON.parse(App.secs()),cur=-1,S={},msgT=0,sig='';
@@ -188,7 +188,7 @@ $('go').onclick=()=>{App.start(false);follow=true;setTimeout(tick,300)};$('stop'
 function pickMode(on){mid=on;$('pick').hidden=!on;$('pan').hidden=on;$('ban').hidden=on;$('mb').hidden=on;$('zm').hidden=on;$('cand').hidden=true;$('me').hidden=true;$('res').replaceChildren();$('ph').textContent='Атын жазыңыз немесе картадан жерді басыңыз.';cpin?.remove();cpin=null;cand=null;
  if(!map)return;const pad={top:0,bottom:0,left:0,right:0};if(on)map.easeTo({center:S.has?[S.lon,S.lat]:map.getCenter(),zoom:S.has?11:map.getZoom(),pitch:0,bearing:0,padding:pad,duration:500});else follow=true}
 function choose(p,n){cand={p,n};if(map){cpin?.remove();cpin=new maplibregl.Marker({color:'#d8121c'}).setLngLat(p).addTo(map)}$('cn').textContent=n+(S.has?', түзу сызықпен '+k(dist([S.lon,S.lat],p),0)+' км':'');$('cand').hidden=false}
-function found(l){$('res').replaceChildren();if(!l||!l.length){$('ph').textContent=l?'Табылмады. Басқаша жазып көріңіз немесе картадан басыңыз.':'Іздеу істемеді. Интернетті тексеріңіз.';return}$('ph').textContent='Деректер: OpenStreetMap';
+function found(l){$('res').replaceChildren();if(!l||!l.length){$('ph').textContent=l?'Табылмады. Басқаша жазып көріңіз немесе картадан басыңыз.':'Іздеу қазір жауап бермеді. Сәл күтіп қайталаңыз немесе картадан басыңыз.';return}$('ph').textContent='Деректер: OpenStreetMap';
  l.forEach(x=>{const n=x.name||x.display_name.split(',')[0],b=E('button',n);b.type='button';b.append(E('small',x.display_name.split(', ').slice(1).join(', ')));b.onclick=()=>{const p=[+x.lon,+x.lat];$('res').replaceChildren();$('sq').blur();choose(p,n);map?.easeTo({center:p,zoom:13,duration:600})};$('res').append(b)})}
 $('to').onclick=$('to0').onclick=()=>pickMode(true);$('pb').onclick=()=>pickMode(false);$('cx').onclick=()=>{if(cand){cpin?.remove();cpin=null;cand=null;$('cand').hidden=true}};
 $('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)return;$('ph').textContent='Іздеп жатыр…';$('res').replaceChildren();App.find(q)};

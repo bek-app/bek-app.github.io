@@ -124,7 +124,11 @@ if (!window.App) (() => {
     secs: () => JSON.stringify(secs()), save(j) { put('secs', j); if (st.run && !st.demo) eng.set(JSON.parse(j)); return true; },
     mark(i, e) { if (!st.run || st.demo || Date.now() - st.last > 5000 || st.acc > 60 || !eng.mark(i, e)) return false; put('secs', JSON.stringify(eng.dump())); return true; },
     go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); }, cancel() { st.want = null; ver++; if (st.run && eng.has) guide(20); }, geo: () => st.geo,
-    find(q) { fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + encodeURIComponent(q)).then(r => r.json()).then(l => found(l), () => found(null)); },
+    async find(q) {
+      const e = encodeURIComponent(q), ask = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+      try { found(await ask('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + e)); return; } catch {}
+      try { const p = eng?.has ? `&lat=${eng.lat.toFixed(1)}&lon=${eng.lon.toFixed(1)}` : '&lat=48&lon=67'; const j = await ask('https://photon.komoot.io/api/?limit=8&bbox=46,39,88,56' + p + '&q=' + e); found(j.features.map(f => { const a = f.properties, n = a.name || a.street || q; return { name: n, display_name: [n, a.city, a.county, a.state, a.country].filter((x, k, l) => x && l.indexOf(x) === k).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; })); } catch { found(null); }
+    },
     locate() { navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => here(p.coords.latitude, p.coords.longitude, p.coords.accuracy), e => e.code === 1 ? denied() : here(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }) : here(null); },
     pref: k => get('u_' + k, ''), setPref: (k, v) => put('u_' + k, v), sample() { voice('Баяулаңыз, жылдамдықты 80 километрден асырмаңыз.', '', true); }, server: () => '', setServer() {}, report: () => false, vote() {},
   };
