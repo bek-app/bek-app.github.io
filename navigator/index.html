@@ -23,7 +23,7 @@ button{min-height:44px;border:1.5px solid var(--line);border-radius:14px;backgro
 .top,.row,.ends{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.row>*{flex:1}
 #nums{justify-content:flex-start;align-items:center;gap:18px}#nums .sp{flex:1}.ic{width:46px;height:46px;padding:0;display:grid;place-items:center;flex:none}#now{font-size:44px;font-weight:800;line-height:.95;letter-spacing:-1px}#avg{font-size:30px;font-weight:800;line-height:1;color:var(--mark)}.bad{color:var(--bad)!important}
 .l{font-size:13px}.l,.hint{color:var(--soft)}.hint{font-size:14px;color:var(--soft)}#line{height:8px;border-radius:6px;background:var(--line);overflow:hidden}#fill{height:8px;background:var(--mark)}#fill.bad{background:var(--bad)}
-#idle{display:flex;gap:10px}#to0{flex:1;text-align:left;color:var(--soft);font-weight:500}
+#idle{display:flex;gap:10px}#go{flex:1}#to0,#to{position:fixed;box-shadow:0 1px 8px #0003}#to0{left:64px;right:12px;top:12px;height:48px;padding:0 14px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--soft);font-weight:500;border-radius:14px}#to{left:12px;top:148px;width:44px;height:44px;padding:0;display:grid;place-items:center;color:#fff}.idle #to,.idle #ban,body:not(.idle) #to0,.pick #to,.pick #to0{display:none}.idle #mb{top:12px;height:48px}.idle #zm{top:72px}
 #menu{position:fixed;left:0;top:0;bottom:0;width:min(84vw,340px);background:var(--bg);overflow:auto;z-index:6;padding-bottom:20px}#menu>header{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 12px 18px;position:sticky;top:0;background:var(--bg);z-index:1}#menu h2{font-size:20px}#close{border:0;width:44px;padding:0;font-size:26px;line-height:1}
 .li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;border:0;border-top:1px solid var(--line);border-radius:0;font-size:16px;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}.li span,.li select{color:var(--mark);font-weight:600}select{font:inherit;border:0;background:var(--bg);text-align:right;min-height:44px;max-width:60%}
 details>div,#tk{padding:4px 18px 16px;display:grid;gap:10px}summary{list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"›";font-size:24px;color:var(--soft)}details[open]>summary::after{transform:rotate(90deg)}#menu .hint{font-size:14px}
@@ -33,12 +33,13 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
 .pin{display:flex;flex-direction:column;align-items:center}.pin::after{content:"";width:4px;height:22px;background:#4b565f}.tag{padding:4px 9px;border-radius:8px;background:#ffc928;border:2px solid #11161c;color:#11161c;font-weight:700;font-size:14px}.tag.a{background:#11161c;color:#fff;border-color:#fff}
 .tip{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 9px;border-radius:9px;background:#10161c;color:#fff;font-size:13px;line-height:1.25;font-weight:600;text-align:center;box-shadow:0 1px 5px #0006;pointer-events:none}.tip small{margin-left:6px;font-weight:500;color:#b9c5d0}
 #md{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#md button{display:grid;justify-items:center;align-content:start;gap:2px;padding:8px 2px;min-width:0;min-height:76px;font-size:12px;font-weight:600}#md svg{width:24px;height:24px}#md b{font-size:12px;font-weight:600;color:var(--soft);min-height:15px;white-space:nowrap}#md [aria-pressed=true]{border-color:var(--mark);color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark)}
-@media(min-width:700px){#ban{right:auto;width:360px}#pan,#cand{left:12px;right:auto;bottom:12px;width:360px;border-radius:18px}#pick{inset:12px auto auto 12px;width:360px;border-radius:18px;max-height:calc(100% - 24px)}}
+@media(min-width:700px){#to0{right:auto;width:308px}#ban{right:auto;width:360px}#pan,#cand{left:12px;right:auto;bottom:12px;width:360px;border-radius:18px}#pick{inset:12px auto auto 12px;width:360px;border-radius:18px;max-height:calc(100% - 24px)}}
 #res .more{border-style:dashed;color:var(--mark);text-align:center;font-weight:500}
-</style></head><body>
+</style></head><body class="idle">
 <div id="map"></div>
 <div id="ban"><span id="ico"></span><div><h1 id="bt"></h1><p id="bp"></p></div><span id="lim" hidden></span></div>
 <button id="mb" aria-label="Мәзір"><svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M4 7h20M4 14h20M4 21h20"/></svg></button>
+<button id="to0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><span>Қайда барамыз?</span></button><button id="to" aria-label="Баратын жер"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button>
 <div id="zm"><button id="zi" aria-label="Жақындату">+</button><button id="zo" aria-label="Алыстату">−</button><button id="loc" aria-label="Мен қайдамын"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2" fill="currentColor"/><path d="M14 2v4M14 22v4M2 14h4M22 14h4"/></svg></button><button id="tb" aria-label="Пробка" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle class="c1" cx="12" cy="7" r="2"/><circle class="c2" cx="12" cy="12" r="2"/><circle class="c3" cx="12" cy="17" r="2"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <button id="me" hidden>Орныма қайту</button>
 <section id="pick" hidden><form id="sf"><input id="sq" type="search" enterkeyhint="search" placeholder="Көше, үй, орын аты" aria-label="Баратын жер"><button class="pri">Іздеу</button></form><div id="res"></div><p class="hint" id="ph">Атын жазыңыз немесе картадан кез келген орынды басыңыз.</p><button id="pb">Артқа</button></section>
@@ -47,8 +48,8 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
  <button id="grip" aria-label="Панельді жинау не ашу"><i></i></button>
  <div id="trip" hidden><div><b id="tn"></b><div class="l" id="ti"></div></div><button id="tx" class="ic" aria-label="Жолды жою">✕</button></div>
  <div id="prog"><div id="line"><div id="fill"></div></div><div class="ends l" style="margin-top:4px"><span id="e0"></span><span id="left"></span><span id="e1"></span></div></div>
- <div id="idle"><button id="to0">Қайда барамыз?</button><button class="pri" id="go">Бастау</button></div>
- <div class="top" id="nums"><div><div id="now"></div><div class="l">км/сағ</div></div><div><div id="avg"></div><div class="l" id="avl"></div></div><span class="sp"></span><button id="to" class="ic" aria-label="Баратын жер"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button><button id="stop" class="ic" aria-label="Тоқтату"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="3" fill="#d8121c"/></svg></button></div>
+ <div id="idle"><button class="pri" id="go">Бастау</button></div>
+ <div class="top" id="nums"><div><div id="now"></div><div class="l">км/сағ</div></div><div><div id="avg"></div><div class="l" id="avl"></div></div><span class="sp"></span><button id="stop" class="ic" aria-label="Тоқтату"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="3" fill="#d8121c"/></svg></button></div>
 </section>
 <div id="shade" hidden></div>
 <section id="menu" hidden>
@@ -193,13 +194,13 @@ function tick(){if(S.run&&S.has)see([S.lon,S.lat]);
  $('trip').hidden=!nv;if(nv){$('tn').textContent=nv.name;const e=new Date(Date.now()+(nv.min||0)*6e4),h=Math.floor((nv.min||0)/60);$('ti').textContent=nv.left==null?'GPS пен интернет күтілуде':k(nv.left)+' км, '+(h?h+' сағ ':'')+Math.round(nv.min%60)+' мин, '+e.getHours()+':'+String(e.getMinutes()).padStart(2,'0')+' шамасында'}
  if(ready&&S.run&&S.geoVer!==wayVer){wayVer=S.geoVer;map.getSource('way').setData(line(JSON.parse(App.geo())))}if(ready&&!S.run&&wayVer!==-1){wayVer=-1;map.getSource('way').setData(line([]))}
  if(map&&nv&&!dpin)dpin=new maplibregl.Marker({color:'#d8121c'}).setLngLat([nv.lon,nv.lat]).addTo(map);else if(dpin&&nv)dpin.setLngLat([nv.lon,nv.lat]);else if(dpin){dpin.remove();dpin=null}
- if(cand&&!mid&&S.speed>20&&Date.now()-cand.t>15000)$('cx').click();$('idle').hidden=!!S.run;$('nums').hidden=!S.run;if(!S.run&&pos){pos=null;car?.remove();$('me').hidden=true}
+ if(cand&&!mid&&S.speed>20&&Date.now()-cand.t>15000)$('cx').click();document.body.classList.toggle('idle',!S.run);$('idle').hidden=!!S.run;$('nums').hidden=!S.run;if(!S.run&&pos){pos=null;car?.remove();$('me').hidden=true}
  fold();
  list();marks();
 }
 $('go').onclick=()=>{App.start(false);follow=true;dz=0;setTimeout(tick,300)};$('stop').onclick=()=>{App.stop();setTimeout(tick,300)};
 // --- баратын жерді таңдау
-function pickMode(on){mid=on;$('pick').hidden=!on;$('pan').hidden=on;$('ban').hidden=on;$('mb').hidden=on;$('zm').hidden=on;$('cand').hidden=true;$('me').hidden=true;$('res').replaceChildren();$('ph').textContent='Атын жазыңыз немесе картадан жерді басыңыз.';cpin?.remove();cpin=null;cand=null;
+function pickMode(on){mid=on;document.body.classList.toggle('pick',on);$('pick').hidden=!on;$('pan').hidden=on;$('ban').hidden=on;$('mb').hidden=on;$('zm').hidden=on;$('cand').hidden=true;$('me').hidden=true;$('res').replaceChildren();$('ph').textContent='Атын жазыңыз немесе картадан жерді басыңыз.';cpin?.remove();cpin=null;cand=null;
  if(!map)return;const pad={top:0,bottom:0,left:0,right:0};if(on)map.easeTo({center:S.has?[S.lon,S.lat]:map.getCenter(),zoom:S.has?11:map.getZoom(),pitch:0,bearing:0,padding:pad,duration:500});else follow=true}
 // --- машина не жаяу
 let ext='';// автобус пен такси тек осы жерге таңдалады, есте сақталмайды
@@ -249,7 +250,7 @@ function found(l,how){
   b.onclick=()=>{$('res').replaceChildren();$('sq').blur();choose(p,n,sub,{named:!!own,kind:kind(x.type),id:x.osm_id?(x.osm_type||'')[0]?.toUpperCase()+x.osm_id:''});map?.easeTo({center:p,zoom:/^(city|town|state|administrative)$/.test(x.type)?11:16,duration:600})};$('res').append(b)});
  if(how==='near'){const b=E('button','Басқа қалалардан іздеу','more');b.type='button';b.onclick=()=>search(lastQ,true);$('res').append(b)}
 }
-$('to').onclick=$('to0').onclick=()=>pickMode(true);$('pb').onclick=()=>pickMode(false);$('cx').onclick=()=>{if(cand){cpin?.remove();cpin=null;cand=null;$('cand').hidden=true}};
+$('to').onclick=$('to0').onclick=()=>{pickMode(true);$('sq').focus()};$('pb').onclick=()=>pickMode(false);$('cx').onclick=()=>{if(cand){cpin?.remove();cpin=null;cand=null;$('cand').hidden=true}};
 $('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();if(!q)return;search(q)};
 $('cgo').onclick=()=>{if(!cand)return;const o=S.has?[S.lon,S.lat]:myPos,z=cand.p.map(x=>x.toFixed(6)),h=o&&o.map(x=>x.toFixed(6));if(mode()==='bus'){window.open('https://yandex.ru/maps/?rtext='+(h?h[1]+','+h[0]:'')+'~'+z[1]+','+z[0]+'&rtt=mt','_blank','noopener');return}if(mode()==='taxi'){window.open('https://3.redirect.appmetrica.yandex.com/route?'+(h?'start-lat='+h[1]+'&start-lon='+h[0]+'&':'')+'end-lat='+z[1]+'&end-lon='+z[0]+'&appmetrica_tracking_id='+(/Mobi|Android/i.test(navigator.userAgent)?'1178268795219780156':'25395763362139037'),'_blank','noopener');return}App.go(cand.p[1],cand.p[0],cand.n);pickMode(false);setTimeout(tick,300)};$('tx').onclick=()=>{App.cancel();setTimeout(tick,300)};
 
