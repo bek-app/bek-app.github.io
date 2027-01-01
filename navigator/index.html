@@ -54,7 +54,6 @@ dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:18px;background
  <button class="li" id="tr">Пробка<span></span></button>
  <div id="tk" hidden><p class="hint">Пробканы TomTom береді. developer.tomtom.com сайтынан кілт алып, осында қойыңыз.</p><input id="key" placeholder="TomTom кілті" autocomplete="off" aria-label="TomTom кілті"><button id="ks">Сақтау</button></div>
  <label class="li">Дауыс<select id="p3" data-p="voice"><option value="">Қазақша</option><option value="phone">Телефонның дауысы</option><option value="off">Үнсіз</option></select></label>
- <button class="li" id="demo">Дауысты тыңдау<span>Қосу</span></button>
  <details><summary class="li">Камера қақпалары</summary><div><p class="hint">Трассада камера ілінген екі қақпаның арасын тым тез өтсеңіз, айыппұл келеді. Қақпа бір рет белгіленсе, қолданба келесіде өзі санап, ескертеді. Астынан өткенде батырманы жолаушы бассын.</p><div id="list"></div><button id="add">Учаске қосу</button></div></details>
  <details><summary class="li">Қолданба туралы</summary><div><p class="hint">Айыппұлдан қорғайды деп кепілдік бермейді. Жол белгісіндегі жылдамдықтан да аспаңыз.</p><p class="hint">Жол салғанда және іздегенде OSRM мен Nominatim қызметтеріне орныңыз бен баратын жеріңіз жіберіледі.</p><p class="hint">Сайт экран ашық тұрғанда ғана жұмыс істейді. Экран өшсе не басқа қолданбаға өтсеңіз, GPS пен дауыс тоқтайды.</p><p class="hint">Карта: OpenStreetMap, OpenFreeMap. Дауыс: Piper, ISSAI KazakhTTS2 (CC BY 4.0).</p></div></details>
 </section>
@@ -183,7 +182,7 @@ function tick(){
  fold();
  list();marks();
 }
-$('go').onclick=()=>{App.start(false);follow=true;setTimeout(tick,300)};$('stop').onclick=()=>{App.stop();setTimeout(tick,300)};$('demo').onclick=()=>{App.start(true);follow=true;shut();setTimeout(tick,300)};
+$('go').onclick=()=>{App.start(false);follow=true;setTimeout(tick,300)};$('stop').onclick=()=>{App.stop();setTimeout(tick,300)};
 // --- баратын жерді таңдау
 function pickMode(on){mid=on;$('pick').hidden=!on;$('pan').hidden=on;$('ban').hidden=on;$('mb').hidden=on;$('zm').hidden=on;$('cand').hidden=true;$('me').hidden=true;$('res').replaceChildren();$('ph').textContent='Атын жазыңыз немесе картадан жерді басыңыз.';cpin?.remove();cpin=null;cand=null;
  if(!map)return;const pad={top:0,bottom:0,left:0,right:0};if(on)map.easeTo({center:S.has?[S.lon,S.lat]:map.getCenter(),zoom:S.has?11:map.getZoom(),pitch:0,bearing:0,padding:pad,duration:500});else follow=true}
