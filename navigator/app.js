@@ -138,6 +138,8 @@ if (!window.App) (() => {
     eng.set(secs()); if (!navigator.geolocation) { stop(); window.denied(); return; }
     watch = navigator.geolocation.watchPosition(p => { const c = p.coords; st.last = Date.now(); st.acc = c.accuracy; eng.fix(c.latitude, c.longitude, c.speed, c.accuracy, p.timestamp); guide(c.accuracy); }, e => { if (e.code === 1) { stop(); window.denied(); } }, { enableHighAccuracy: true, maximumAge: 0 });
   }
+  // Тұрған жерде GPS жаңа нүкте жібермеуі мүмкін: салынбай қалған жолды соңғы орыннан қайта сұрайды
+  setInterval(() => { if (st.run && !st.demo && st.want && eng?.has && !st.loading && (!nav || did !== ver)) guide(st.acc > 0 ? st.acc : 20); }, 1500);
   document.addEventListener('pointerdown', unlock);
   window.App = {
     start, stop, state() {
@@ -147,7 +149,7 @@ if (!window.App) (() => {
     },
     secs: () => JSON.stringify(secs()), save(j) { put('secs', j); if (st.run && !st.demo) eng.set(JSON.parse(j)); return true; },
     mark(i, e) { if (!st.run || st.demo || Date.now() - st.last > 5000 || st.acc > 60 || !eng.mark(i, e)) return false; put('secs', JSON.stringify(eng.dump())); return true; },
-    go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); }, cancel() { st.want = null; ver++; if (st.run && eng.has) guide(20); }, geo: () => st.geo,
+    go(la, lo, n) { st.want = [la, lo]; st.name = n; ver++; if (!st.run || st.demo) start(false); else if (eng.has) guide(st.acc > 0 ? st.acc : 20); }, cancel() { st.want = null; ver++; if (st.run && eng.has) guide(20); }, geo: () => st.geo,
     async find(q) {
       const e = encodeURIComponent(q), ask = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
       try { found(await ask('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=kz,uz,kg,ru&accept-language=kk,ru&q=' + e)); return; } catch {}
