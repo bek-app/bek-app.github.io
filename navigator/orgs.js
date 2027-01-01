@@ -20,7 +20,7 @@ window.Orgs = (() => {
     },
     async search(q, p) {
       const w = plain(q).split(/[\s,.]+/).filter(Boolean); if (!w.length || w.every(x => x.length < 2)) return [];
-      const r = []; for (const o of await around(p, .5, .32)) { o.s ||= { n: ' ' + plain(o.n), a: ' ' + plain([o.kind, RU[o.kind] || '', o.addr].join(' ')) }; let s = 0; for (const x of w) { if (o.s.n.includes(' ' + x)) s += 3; else if (x.length > 2 && o.s.n.includes(x)) s += 2; else if (o.s.a.includes(' ' + x)) s += 1; else { s = -1; break; } } if (s > 0 && !(s === w.length && /^\d+$/.test(w.at(-1)))) r.push({ ...o, d: km(p, o.p), s: s / w.length }); }
+      const r = []; for (const o of await around(p, .5, .32)) { o.s ||= { n: ' ' + plain(o.n), a: ' ' + plain([o.kind, RU[o.kind] || '', o.addr].join(' ')) }; let s = 0; for (const x of w) { if (o.s.n.includes(' ' + x)) s += 3; else if (x.length > 2 && o.s.n.includes(x)) s += 2; else if (o.s.a.includes(' ' + x)) s += 1; else { s = -1; break; } } if (s > 0 && !(s === w.length && /^\d+$/.test(w.at(-1)))) r.push({ ...o, d: km(p, o.p), s: s / w.length + (like(o.n, q) >= .75 ? 2 : 0) }); }
       return r.sort((a, b) => Math.round(b.s) - Math.round(a.s) || (a.d + (100 - a.q) / 60) - (b.d + (100 - b.q) / 60)).slice(0, 8);
-    }, same: (a, b) => like(a, b) >= .75, km };
+    }, generic: q => { const w = plain(q).replace(/[а-я]/g, c => LT[c] ?? c).split(/[^a-z0-9]+/).filter(Boolean); return w.every(x => GEN.has(x)); }, same: (a, b) => like(a, b) >= .75, km };
 })();
